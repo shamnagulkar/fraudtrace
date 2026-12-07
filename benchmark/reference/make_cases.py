@@ -5,7 +5,7 @@ from ref_tracer import trace
 
 D = 1440  # minutes per day
 H = 60
-OUT = "benchmark/cases"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cases")  # works from any folder
 os.makedirs(OUT, exist_ok=True)
 
 def tx(i, f, t, amt, ts):
@@ -63,6 +63,17 @@ cases = [
       params={"max_accounts": 3},
       transactions=[tx("t0","V","A",1000,T0), tx("t1","A","B",500,T0+H), tx("t2","A","C",300,T0+2*H), tx("t3","A","E",200,T0+3*H)],
       source_tx_id="t0", expected_patterns=[]),
+ dict(id="B14", name="Money sent back to the victim", tests="A->V is EXIT_RETURNED_TO_VICTIM (D20): V is never activated, 300 counts as returned_to_victim",
+      transactions=[tx("t0","V","A",1000,T0), tx("t1","A","V",300,T0+H), tx("t2","A","B",700,T0+2*H)],
+      source_tx_id="t0", expected_patterns=[]),
+ dict(id="B15", name="Fan-in 5->1 (report TC7)", tests="FAN_IN at D with 5 senders; a chain, so no SPLIT_MERGE (all routes share B-accounts) and no FAN_OUT (each B pays 2 accounts)",
+      transactions=[tx("t0","V","A",5000,T0), tx("t1","A","B1",5000,T0+H),
+                    tx("t2","B1","D",1000,T0+2*H), tx("t3","B1","B2",4000,T0+3*H),
+                    tx("t4","B2","D",1000,T0+4*H), tx("t5","B2","B3",3000,T0+5*H),
+                    tx("t6","B3","D",1000,T0+6*H), tx("t7","B3","B4",2000,T0+7*H),
+                    tx("t8","B4","D",1000,T0+8*H), tx("t9","B4","B5",1000,T0+9*H),
+                    tx("t10","B5","D",1000,T0+10*H)],
+      source_tx_id="t0", expected_patterns=[{"type":"FAN_IN","account":"D","tx_ids":["t2","t4","t6","t8","t10"]}]),
 ]
 
 summary = []
@@ -71,7 +82,10 @@ for c in cases:
     for m in ["proportional", "fifo", "suspected_first"]:
         r = trace(c["transactions"], c["source_tx_id"], method=m, **c.get("params", {}))
         assert r["conservation_ok"], (c["id"], m)
-        exp[m] = {"held_at_window_end": r["held_at_window_end"], "exits": r["exits"], "truncated": r["truncated"],
+        # returned_to_victim (D20) is written only when non-zero, so the keys of cases made before
+        # it existed stay byte-identical; the test adapter treats a missing value as 0.
+        exits = {k: v for k, v in r["exits"].items() if k != "returned_to_victim" or v}
+        exp[m] = {"held_at_window_end": r["held_at_window_end"], "exits": exits, "truncated": r["truncated"],
                   "trace_edges": [{k: e[k] for k in ["tx","observed","attributed","unattributed","unresolved","hop"]} for e in r["trace_edges"]],
                   "exit_edges": [{k: e[k] for k in ["tx","attributed","status"]} for e in r["exit_edges"]]}
     c["expected"] = exp

@@ -56,12 +56,13 @@ def trace(txs, source_id, method="proportional", window=7200, hop_limit=6,
         if amt > 1e-12:
             seq[0] += 1; ledgers[acct].append([amt, susp, seq[0]])
     v0 = e0["to"]
+    victim = e0["from"]  # never activated; money sent back to it is EXIT_RETURNED_TO_VICTIM (D20)
     add_lot(v0, opening_balance(txs, v0, pos0, opening_mode), False)
     add_lot(v0, a0, True)
     hop[v0] = 1
     edges = [{"tx": e0["id"], "from": e0["from"], "to": v0, "observed": a0, "attributed": a0,
               "unattributed": 0.0, "unresolved": 0.0, "hop": 1, "status": "SOURCE"}]
-    exits = {"hop_limit": 0.0, "below_threshold": 0.0, "size_cap": 0.0}
+    exits = {"hop_limit": 0.0, "below_threshold": 0.0, "size_cap": 0.0, "returned_to_victim": 0.0}
     truncated = False
     for t in txs:
         if (t["ts"], t["id"]) <= pos0: continue
@@ -76,6 +77,8 @@ def trace(txs, source_id, method="proportional", window=7200, hop_limit=6,
             if y_act:
                 hop[y] = min(hop[y], hop[x] + 1)  # money stays inside the traced set
                 status = "TRACED"
+            elif y == victim:  # checked before the other exits: returned money is always counted as returned
+                exits["returned_to_victim"] += a_star; status = "EXIT_RETURNED_TO_VICTIM"
             elif hop[x] >= hop_limit:
                 exits["hop_limit"] += a_star; status = "EXIT_HOP_LIMIT"
             elif not y_act and a_star < eps:

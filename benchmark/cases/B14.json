@@ -1,0 +1,153 @@
+{
+  "id": "B14",
+  "name": "Money sent back to the victim",
+  "tests": "A->V is EXIT_RETURNED_TO_VICTIM (D20): V is never activated, 300 counts as returned_to_victim",
+  "transactions": [
+    {
+      "id": "t0",
+      "from": "V",
+      "to": "A",
+      "amount": 1000,
+      "ts": 2880
+    },
+    {
+      "id": "t1",
+      "from": "A",
+      "to": "V",
+      "amount": 300,
+      "ts": 2940
+    },
+    {
+      "id": "t2",
+      "from": "A",
+      "to": "B",
+      "amount": 700,
+      "ts": 3000
+    }
+  ],
+  "source_tx_id": "t0",
+  "expected_patterns": [],
+  "expected": {
+    "proportional": {
+      "held_at_window_end": {
+        "B": 700.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0,
+        "returned_to_victim": 300.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t2",
+          "observed": 700,
+          "attributed": 700.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t1",
+          "attributed": 300.0,
+          "status": "EXIT_RETURNED_TO_VICTIM"
+        }
+      ]
+    },
+    "fifo": {
+      "held_at_window_end": {
+        "B": 700.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0,
+        "returned_to_victim": 300.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t2",
+          "observed": 700,
+          "attributed": 700.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t1",
+          "attributed": 300.0,
+          "status": "EXIT_RETURNED_TO_VICTIM"
+        }
+      ]
+    },
+    "suspected_first": {
+      "held_at_window_end": {
+        "B": 700.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0,
+        "returned_to_victim": 300.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t2",
+          "observed": 700,
+          "attributed": 700.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t1",
+          "attributed": 300.0,
+          "status": "EXIT_RETURNED_TO_VICTIM"
+        }
+      ]
+    }
+  },
+  "params": {},
+  "pattern_types_checked": [
+    "FAN_OUT",
+    "FAN_IN",
+    "CYCLE",
+    "SPLIT_MERGE"
+  ],
+  "pattern_note": "expected_patterns lists ALL patterns of the checked types (exact match). RAPID_PASS_THROUGH is tested separately in test_patterns.py.",
+  "expected_flags": [],
+  "note": "Amounts are USD. ts = minutes since dataset start. Expected values computed by the reference semantics in docs/04_ALGORITHMS.md."
+}

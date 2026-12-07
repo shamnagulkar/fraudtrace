@@ -33,7 +33,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 | B12 | fan-out + fan-in + 3-branch split-merge | D holds 3000 |
 | B13 | size cap | EXIT_SIZE_CAP 200, truncated |
 | B14 | money sent back to the victim (D20) | returned_to_victim 300, B holds 700 (all methods); V never activated |
-| B15 | report TC7 fan-in 5→1 (D32) | FAN_IN at D (5 senders), no SPLIT_MERGE (branches share accounts), D holds 5000 |
+| B15 | report TC7 fan-in 5→1 (D32) | FAN_IN at D (5 senders), no SPLIT_MERGE (branches share accounts), D holds 5000; t10 is traced at hop 7 > hop limit 6 because D is already active (the hop limit only stops new activations) |
 
 ### 1.2 Other analytics tests
 - **Data** (`test_data.py`, on the real DuckDB): row counts; pattern join 3,209 matched exactly once; 15 currencies have FX rates; no NULL keys; `amount_usd > 0`; account keys contain the bank.
