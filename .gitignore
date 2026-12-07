@@ -11,3 +11,17 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Python build/test artefacts
+*.egg-info/
+.pytest_cache/
+
+# Backend (Maven) and frontend (npm) build outputs
+backend/target/
+node_modules/
+frontend/dist/
+
+# Editors
+.idea/
+.vscode/
+*.iml

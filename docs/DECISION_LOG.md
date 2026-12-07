@@ -111,5 +111,11 @@ The bounds in 02 §7 (window 1–720 h, hop 1–10, max_accounts 10–1000) are 
 - The Stage I report is committed as `docs/reference/stage1_report.pdf`.
 - Supported platforms: macOS (primary) and Windows via WSL2 (Ubuntu), following the Linux steps. The README covers both; the Makefile is kept.
 
+## D34 Spring Boot version — CONFIRMED (7 Dec 2026)
+Spring Boot 3.5.16 chosen to match Stage I and for wider tutorial/library compatibility; it is past free OSS support, which is acceptable for a local academic demo, and this is noted in the README.
+
+## D35 Toolchain pins (M0) — DECIDED (7 Dec 2026)
+Python 3.11.18; Java 21 LTS (OpenJDK 21.0.13); Maven 3.9.11 via the Maven wrapper; Node 26 LTS (26.14.0); MySQL 8.4 LTS on macOS (Ubuntu 24.04's apt package is MySQL 8.0, which is also MySQL 8 and is accepted for WSL2 teammates). Exact library versions are pinned in `analytics/pyproject.toml` + `analytics/requirements.lock`, `backend/pom.xml` and `frontend/package.json` + `package-lock.json`, and listed in the README. The Makefile selects these tools explicitly, so a different default in a developer's shell (conda Python, another JDK, an nvm Node) is not used by accident. Backend Java package: `edu.vpkbiet.fraudtrace`. The frontend keeps the Vite template's linter (oxlint).
+
 ## OPEN
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

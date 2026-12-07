@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraudtrace"
+version = "0.1.0"
+description = "FraudTrace analytics: data pipeline, tracing engine, patterns, risk model (B.Tech project, VPKBIET)"
+requires-python = "==3.11.*"
+# Direct dependencies, pinned. The full set (with sub-dependencies) is in requirements.lock.
+dependencies = [
+    "duckdb==2.0.1",
+    "fastapi==0.165.2",
+    "uvicorn[standard]==0.55.0",
+    "pydantic==2.14.4",
+    "networkx==3.6.1",
+    "xgboost==3.2.0",
+    "shap==0.51.0",
+    "scikit-learn==1.9.1",
+    "numpy==2.4.6",
+    "pandas==3.1.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[tool.setuptools.packages.find]
+include = ["fraudtrace*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

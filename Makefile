@@ -1,0 +1,111 @@
+# FraudTrace: one entry point for setup, tests and running the services.
+# Works on macOS (Homebrew) and Windows via WSL2/Ubuntu (apt). See README.md.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+VENV := $(ROOT)/.venv
+PY   := $(VENV)/bin/python
+
+# --- Toolchain selection ------------------------------------------------------
+# The project pins Python 3.11, Java 21 and Node 26. Pick them explicitly so that a
+# different default in the user's shell (conda Python, another JDK in JAVA_HOME,
+# an nvm Node) is never used by accident.
+UNAME := $(shell uname -s)
+ifeq ($(UNAME),Darwin)
+  BREW      := $(shell brew --prefix 2>/dev/null || echo /opt/homebrew)
+  PYTHON311 ?= $(BREW)/opt/python@3.11/bin/python3.11
+  JDK21     := $(BREW)/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+  NODE_DIR  := $(BREW)/opt/node/bin
+  MYSQL_BIN := $(BREW)/opt/mysql@8.4/bin
+else
+  PYTHON311 ?= python3.11
+  JDK21     := $(firstword $(wildcard /usr/lib/jvm/java-21-openjdk-*))
+  NODE_DIR  :=
+  MYSQL_BIN := /usr/bin
+endif
+ifneq ($(wildcard $(JDK21)/bin/java),)
+  export JAVA_HOME := $(JDK21)
+endif
+ifneq ($(and $(NODE_DIR),$(wildcard $(NODE_DIR)/node)),)
+  export PATH := $(NODE_DIR):$(PATH)
+endif
+
+MVN := cd $(ROOT)/backend && ./mvnw -B -ntp
+NPM := cd $(ROOT)/frontend && npm
+
+# Placeholder for commands that a later milestone implements.
+define not_yet
+@echo "'make $@' is implemented in milestone $(1) (see docs/07_ROADMAP.md)."; exit 1
+endef
+
+.PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
+        test test-analytics test-backend test-frontend benchmark-keys \
+        data train seed eval run-analytics run-backend run-frontend
+
+help: ## List the available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
+
+doctor: ## Print the tool versions this project will use
+	@echo "Python : $$($(PYTHON311) --version 2>&1)  ($(PYTHON311))"
+	@echo "venv   : $$($(PY) --version 2>&1 || echo 'missing: run make setup')"
+	@echo "Java   : $$("$${JAVA_HOME:+$$JAVA_HOME/bin/}java" -version 2>&1 | head -1)  (JAVA_HOME=$$JAVA_HOME)"
+	@echo "Node   : $$(node --version 2>&1)  npm $$(npm --version 2>&1)"
+	@echo "MySQL  : $$($(MYSQL_BIN)/mysql --version 2>/dev/null || echo 'not found in $(MYSQL_BIN)')"
+
+# --- Setup ----------------------------------------------------------------------
+setup: setup-analytics setup-backend setup-frontend ## Create .venv and install all dependencies
+
+setup-analytics: ## Create .venv (Python 3.11) and install the pinned analytics dependencies
+	@command -v $(PYTHON311) >/dev/null || { echo "Python 3.11 not found ($(PYTHON311)). See README.md."; exit 1; }
+	test -x $(PY) || $(PYTHON311) -m venv $(VENV)
+	$(PY) -m pip install --quiet --upgrade pip
+	$(PY) -m pip install --quiet -r $(ROOT)/analytics/requirements.lock
+	$(PY) -m pip install --quiet --no-deps -e $(ROOT)/analytics
+
+setup-backend: ## Download the backend's Maven dependencies
+	$(MVN) -q dependency:go-offline
+
+setup-frontend: ## Install the frontend's npm dependencies (exact versions from package-lock.json)
+	$(NPM) ci --no-fund --no-audit
+
+lock-analytics: ## Rewrite analytics/requirements.lock from the current .venv
+	$(PY) -m pip freeze --exclude-editable > $(ROOT)/analytics/requirements.lock
+
+# --- Tests ----------------------------------------------------------------------
+test: test-analytics test-backend test-frontend ## Run all tests
+
+test-analytics: ## pytest analytics/tests
+	$(PY) -m pytest $(ROOT)/analytics/tests
+
+test-backend: ## mvn test (JUnit)
+	$(MVN) test
+
+test-frontend: ## npm test (Vitest)
+	$(NPM) test
+
+benchmark-keys: ## Regenerate benchmark/cases/*.json with the reference tracer
+	$(PY) $(ROOT)/benchmark/reference/make_cases.py
+
+# --- Later milestones -----------------------------------------------------------
+data: ## Build data/processed/fraudtrace.duckdb from data/raw (M1)
+	$(call not_yet,M1)
+
+train: ## Train the risk model, write tx_features/tx_scores (M5)
+	$(call not_yet,M5)
+
+seed: ## Create the simulated demo cases (M6)
+	$(call not_yet,M6)
+
+eval: ## Run all evaluation experiments into results/ (M10)
+	$(call not_yet,M10)
+
+run-analytics: ## Analytics API (FastAPI) on 127.0.0.1:8001 (M4)
+	$(call not_yet,M4)
+
+# --- Run ------------------------------------------------------------------------
+run-backend: ## Spring Boot on port 8080
+	$(MVN) spring-boot:run
+
+run-frontend: ## Vite dev server on port 5173
+	$(NPM) run dev

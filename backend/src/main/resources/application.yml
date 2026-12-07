@@ -1,0 +1,6 @@
+# All backend defaults live here (CLAUDE.md). Secrets come from .env, never from this file.
+spring:
+  application:
+    name: fraudtrace-backend
+server:
+  port: 8080
