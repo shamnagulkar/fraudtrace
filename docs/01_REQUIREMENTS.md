@@ -15,7 +15,7 @@ Given a reported Authorised Push Payment (APP) fraud transaction, FraudTrace tra
 | ID | Feature |
 |---|---|
 | M1 | Data pipeline: IBM AML HI-Small → cleaned DuckDB database (data rules R1–R9) |
-| M2 | **Tracing engine**: forward multi-hop, time-respecting tracing from a source transaction with 3 allocation methods (Proportional, FIFO, Suspected-first), configurable time window, hop limit, follow-threshold and size cap; amount conservation |
+| M2 | **Tracing engine**: forward multi-hop, time-respecting tracing from a source transaction with 3 allocation methods (Proportional, FIFO, Suspected-first), configurable time window, hop limit, follow-threshold and size cap; amount conservation; money sent back to the victim is reported separately as *returned to victim* |
 | M3 | **Pattern detection** on the traced subgraph: FAN_OUT, FAN_IN, CYCLE, SPLIT_MERGE, RAPID_PASS_THROUGH |
 | M4 | **Sensitivity view**: the same trace under all 3 methods, giving a low–high range of attributable amount |
 | M5 | **Transaction risk score** (XGBoost) for every transaction + SHAP top reasons in plain language, shown beside traced edges |
@@ -50,9 +50,9 @@ Real bank data or integration; real-time monitoring; automatically linking messa
 | FR2 | Case queue lists cases with status, created date, source amount (USD), source transaction risk score; filter by status; sort by risk or date |
 | FR3 | Create a case from a transaction ID chosen via transaction search (by bank+account, date range, amount range) |
 | FR4 | Run a trace with parameters: method, window (hours), hop limit, min follow amount, max accounts, opening-balance mode. Each run is stored immutably with its parameters and data/engine version |
-| FR5 | Trace result contains: per-edge observed/attributed/unattributed/unresolved amounts; per-account held amount at window end; exit buckets (hop limit, below threshold, size cap); flags; patterns; summary |
+| FR5 | Trace result contains: per-edge observed/attributed/unattributed/unresolved amounts; per-account held amount at window end; exit buckets (returned to victim, hop limit, below threshold, size cap); flags; patterns; summary |
 | FR6 | Sensitivity: run all 3 methods for the same parameters and show per-account and total ranges |
-| FR7 | Any graph edge opens the original transaction record (all raw fields) |
+| FR7 | Any graph edge opens the original transaction record (all raw fields except the ground-truth `Is Laundering` label, FR14) |
 | FR8 | Each traced edge shows the risk score and top 3 SHAP reasons as sentences; the risk score never alters amounts |
 | FR9 | Detected patterns list their type, accounts and transaction IDs, and highlight them on the graph |
 | FR10 | Investigator notes (append-only), decision with rationale, case status changes |

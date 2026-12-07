@@ -15,19 +15,19 @@
 ```
 - The **frontend talks only to Spring Boot**. Spring Boot is the only caller of the analytics service.
 - **Analytics is stateless.** It computes and returns results. **Spring Boot persists** every trace run (parameters + full result JSON) so that cases and reports are reproducible even if the code changes later.
-- DuckDB is opened **read-only** by the API (one connection per request or a small pool). It is written only by offline scripts (`make data`, `make train`).
+- DuckDB is opened **read-only** by the API (one connection per request or a small pool, `memory_limit='4GB'`). It is written only by offline scripts (`make data`, `make train`).
 - Why two databases: MySQL holds the application's transactional records (what the Stage I report specified). DuckDB holds the 5M-row analytical dataset, because it is file-based, needs no server, and is fast for column scans and indexed lookups on a laptop.
 
 ## 2. Repository layout
 ```
 fraudtrace/
-  CLAUDE.md  README.md  Makefile  docker-compose.yml  .gitignore  .env.example
-  docs/                      # these spec files
+  CLAUDE.md  README.md  Makefile  .gitignore  .env.example   # no docker-compose: MySQL comes from Homebrew/apt (D33)
+  docs/                      # these spec files; docs/reference/ holds the Stage I report
   benchmark/cases/*.json     # hand-built cases with answer keys
   benchmark/reference/       # reference tracer (oracle)
   data/raw/                  # IBM CSV/TXT files (git-ignored)
   data/processed/            # fraudtrace.duckdb (git-ignored)
-  results/                   # evaluation outputs (CSV/JSON/PNG)
+  results/                   # evaluation outputs (CSV/JSON/PNG) + seed_answer_key.json; committed (private repo, D33)
   analytics/
     pyproject.toml
     fraudtrace/
@@ -39,7 +39,7 @@ fraudtrace/
       message/checker.py     # optional O1
       api/main.py  api/routes_*.py
       eval/trace_eval.py  eval/pattern_eval.py  eval/risk_eval.py  eval/perf.py
-      seed/make_cases.py     # simulated complaints for the demo
+      seed/make_seed_cases.py  # simulated complaints for the demo
     tests/
   backend/                   # Spring Boot (Maven)
     src/main/java/.../{auth,user,casefile,trace,note,decision,message,report,audit,analytics(client),config}
@@ -121,9 +121,9 @@ Seed (Flyway V2 or a `CommandLineRunner` in the dev profile): `admin` (ADMIN) an
 ## 4. Analytics API (FastAPI, internal; every request needs header `X-Internal-Key`)
 | Method & path | Purpose |
 |---|---|
-| `GET /health` | status + `data_version` (SHA-256 of the DuckDB build manifest) + model version |
+| `GET /health` | status + `data_version` (SHA-256 of the DuckDB build manifest, excluding its build time: D23) + model version |
 | `GET /transactions/search?bank=&account=&from_ts=&to_ts=&min_usd=&max_usd=&limit=50&offset=0` | search (no labels in output) |
-| `GET /transactions/{tx_id}` | raw record: all original fields + USD amount + risk score |
+| `GET /transactions/{tx_id}` | raw record: all original fields except `Is Laundering` + USD amount + risk score |
 | `GET /accounts/{account_key}/summary` | bank, entity name, first/last seen, in/out counts and USD totals |
 | `POST /trace` | body = TraceParams → TraceResult (§6) |
 | `POST /trace/sensitivity` | TraceParams without method → `{proportional, fifo, suspected_first, ranges}` |
@@ -159,6 +159,7 @@ Errors use one JSON shape: `{timestamp, status, error, message, path}`. Access d
 { "source_tx_id": 123456, "method": "PROPORTIONAL",   // PROPORTIONAL | FIFO | SUSPECTED_FIRST
   "window_hours": 120, "hop_limit": 6, "min_follow_usd": null,  // null → max(1.0, 0.001*source amount)
   "max_accounts": 300, "opening_balance_mode": "ESTIMATED" }    // ESTIMATED | ZERO
+// Bounds (§7) are checked by the backend and the analytics API, not by the engine (D31).
 
 // TraceResult
 { "engine_version": "1.0.0", "data_version": "…", "params": { … resolved values … },
@@ -175,9 +176,9 @@ Errors use one JSON shape: `{timestamp, status, error, message, path}`. Access d
                              "amount_received": 15000.0, "receiving_currency": "US Dollar" },
                "status": "TRACED" } ],                 // SOURCE | TRACED
   "exit_edges": [ { "tx_id": 1, "from": "…", "to": "…", "attributed_usd": 0.5,
-                    "status": "EXIT_BELOW_THRESHOLD" } ],   // | EXIT_HOP_LIMIT | EXIT_SIZE_CAP
+                    "status": "EXIT_BELOW_THRESHOLD" } ],   // | EXIT_RETURNED_TO_VICTIM | EXIT_HOP_LIMIT | EXIT_SIZE_CAP
   "summary": { "source_amount_usd": 20000.0, "held_in_traced_accounts_usd": 20000.0,
-               "exited_hop_limit_usd": 0, "exited_below_threshold_usd": 0, "exited_size_cap_usd": 0,
+               "returned_to_victim_usd": 0, "exited_hop_limit_usd": 0, "exited_below_threshold_usd": 0, "exited_size_cap_usd": 0,
                "conservation_check": "PASS", "accounts": 2, "edges": 2, "max_hop_reached": 2,
                "truncated": false, "runtime_ms": 412 },
   "patterns": [ { "type": "SPLIT_MERGE", "accounts": ["…"], "tx_ids": [1,2,3,4],
@@ -200,7 +201,8 @@ Account key format: `"{bank}-{account}"` (rule R1). Timestamps are ISO-8601 stri
 - Spring Security stateless JWT (HS256, secret from `.env`, ≥ 32 bytes); BCrypt cost 10; CORS restricted to the frontend origin.
 - RBAC with `@PreAuthorize`; the frontend hides admin pages, but the backend enforces.
 - Analytics binds to `127.0.0.1` and rejects requests without the correct `X-Internal-Key`.
-- Validation: Bean Validation on DTOs; parameter bounds (window 1–720 h, hop 1–10, max_accounts 10–1000).
+- Validation: Bean Validation on DTOs; parameter bounds (window 1–720 h, hop 1–10, max_accounts 10–1000). The bounds are enforced in the backend and the analytics API only; the tracing engine accepts any positive values (the benchmark uses e.g. `max_accounts = 3`; D31).
+- **Analytics responses are validated** before they are stored or shown (Stage I §5.5; D32): the backend checks every analytics response against the §6 contract (required fields, types, enum values), and for a TraceResult also `conservation_check = PASS` and the per-edge invariants `0 ≤ attributed ≤ observed` and `attributed + unattributed + unresolved = observed`. An invalid response → HTTP 502 with the standard error shape, nothing stored, and an audit row with `success = false`.
 - Audit writes go through one `AuditService` (used by controllers and the auth handlers), so each action is logged exactly once (TC17).
 
 ## 8. Report PDF (OpenPDF, generated in the backend)

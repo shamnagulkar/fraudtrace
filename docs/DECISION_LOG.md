@@ -57,5 +57,59 @@ Evidence sources stay separate (as in Stage I report §9.6). The case queue is o
 ## D18 Hardware, hosting and timeline — DECIDED (7 Dec 2026)
 Primary dev machine: MacBook Air M4, 16 GB RAM, 256 GB SSD (sufficient; the 8 GB teammate case is still supported via memory caps). MySQL via Homebrew rather than Docker, to save RAM/disk. Code lives in a private GitHub repo (data excluded). No calendar timeline: build continuously, milestone by milestone, as fast as possible (07_ROADMAP).
 
+## D19 DuckDB memory caps — CONFIRMED (7 Dec 2026)
+CLAUDE.md said `memory_limit='4GB'` and 03_DATA said `'3GB'`. Now: the offline build (`make data`, `make train`) uses `memory_limit='3GB'; threads=4`, and the read-only API connection is capped at `4GB`. Why: the build is the heaviest step and must fit on an 8 GB laptop next to the OS.
+
+## D20 Money sent back to the victim — CONFIRMED (7 Dec 2026)
+The victim account (sender of the reported transaction) is never activated. A traced transfer to it gets status `EXIT_RETURNED_TO_VICTIM` and adds to a new `returned_to_victim` amount, which is part of the conservation equation. This check comes before the hop-limit, threshold and size-cap exits. The reference tracer implements it; benchmark case B14 tests it. Why: returned money is recovered, not laundered, and tracing the victim's own account would pull unrelated activity into the trace.
+
+## D21 Hop semantics follow the reference tracer — CONFIRMED (7 Dec 2026)
+An account's hop is set when it is activated and lowered when a later traced edge reaches it from a lower-hop account. The lowered value is not passed downstream. 04_ALGORITHMS §2.4 used to say "the smallest number of transfers", which the oracle does not compute. The doc was reworded to match the oracle.
+
+## D22 Ground-truth label is never part of a "raw record" — CONFIRMED (7 Dec 2026)
+FR7 and `GET /transactions/{tx_id}` promise "all original fields". The original CSV contains `Is Laundering`, so that column is excluded everywhere investigator-facing (FR14, CLAUDE.md rule 5).
+
+## D23 `data_version` excludes the build time — CONFIRMED (7 Dec 2026)
+`build_manifest` still stores the build time, but `data_version` hashes every other entry (raw-file SHA-256s, row counts, pipeline version). Why: NFR4. Identical raw data must give the same `data_version` on every laptop and every rebuild.
+
+## D24 Patterns use the SOURCE and TRACED edges only — CONFIRMED (7 Dec 2026)
+"Trace edges with a* > 0" could have included exit edges. Benchmark B13 shows they must be excluded (A pays 3 accounts within 24 h, 2 traced, no FAN_OUT expected).
+
+## D25 Time order in patterns — CONFIRMED (7 Dec 2026)
+"Time-respecting" in CYCLE and SPLIT_MERGE uses the tracing order `(ts_min, tx_id)`. SPLIT_MERGE's greedy "earliest first" orders candidate paths by the position of their first edge, then of their next edges. A CYCLE's canonical rotation starts at the sender of its earliest edge.
+
+## D26 RAPID_PASS_THROUGH definition — CONFIRMED (7 Dec 2026)
+With `t1` = the account's first attributed receipt: flagged if the attributed amount sent in `[t1, t1 + 24 h]` (inclusive) is ≥ 80% of the attributed amount received in the same interval.
+
+## D27 Benchmark adapter and conservation tolerance — CONFIRMED (7 Dec 2026)
+The benchmark files keep the reference tracer's format (string IDs, minutes, `min_amount`, flat pattern shape). The test adapter translates them (06 §1.1). Conservation uses a relative tolerance `1e-6 × a0` on real data and the oracle's absolute `1e-6` in benchmark tests.
+
+## D28 Unresolved money is credited to the receiver — CONFIRMED (7 Dec 2026), deliberate change from Stage I
+Stage I Alg. 9.3 line 11 credited the receiver with `a* + (a − a* − u)`, leaving out the unresolved part `u`. The spec and the reference tracer credit `a − a*`, which includes `u`, as non-victim money. Why: the receiver really received `a`. Leaving `u` out makes its ledger too small, so when it sends the money on, the same missing amount is flagged as a shortfall again (double counting of the shortfall).
+
+## D29 NetworkX MultiDiGraph for patterns — CONFIRMED (7 Dec 2026)
+04 §2.5 said `DiGraph`, which merges parallel transfers between the same two accounts and loses their transaction IDs. Stage I §9.4 already specified a MultiDiGraph. The spec now uses `MultiDiGraph` with key = `tx_id`.
+
+## D30 Risk features use strictly earlier minutes — CONFIRMED (7 Dec 2026), change from Stage I
+Stage I §9.3 allowed transactions with timestamp `≤ t`. Features now use only `ts_min < t`. Same-minute transactions are excluded because their order within a minute is unknown. This is the safe side of the no-future-information rule.
+
+## D31 Parameter bounds live in the API layers — CONFIRMED (7 Dec 2026)
+The bounds in 02 §7 (window 1–720 h, hop 1–10, max_accounts 10–1000) are enforced by the backend and the analytics API. The engine accepts any positive values, so benchmark cases such as B13 (`max_accounts = 3`) run on the production engine.
+
+## D32 Extra tests and checks taken from the Stage I report — CONFIRMED (7 Dec 2026)
+- **B15**: fan-in 5→1 (Stage I TC7). Built as a chain so that no SPLIT_MERGE or FAN_OUT appears; only FAN_IN at D.
+- **TC6** added to M5 (ordinary large or new-payee payments are not automatically ranked high). The pass threshold (fewer than half in the top 1%) is the spec's choice and can be changed.
+- **Per-account check** "attributed sent ≤ attributed received" (Stage I §9.5.2) added to the benchmark tests.
+- **Backend validation of analytics responses** (Stage I §5.5) added to M6 (02 §7).
+
+## D33 Repository and workflow — CONFIRMED (7 Dec 2026)
+- Commit locally after each working step; push to GitHub automatically at the end of each milestone, and only after all tests pass.
+- No `docker-compose.yml`. MySQL comes from Homebrew (macOS) or apt (WSL2/Ubuntu).
+- `results/` is committed, including `seed_answer_key.json` (the repo is private).
+- `seed/make_cases.py` is renamed `seed/make_seed_cases.py`, to avoid confusion with `benchmark/reference/make_cases.py`.
+- Make targets `setup`, `test`, `test-backend`, `test-frontend`, `train`, `seed` and `benchmark-keys` are added to the CLAUDE.md command list.
+- The Stage I report is committed as `docs/reference/stage1_report.pdf`.
+- Supported platforms: macOS (primary) and Windows via WSL2 (Ubuntu), following the Linux steps. The README covers both; the Makefile is kept.
+
 ## OPEN
-- **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7). Suggested framing: "design refinements after data validation, documented in a decision log".
+- **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

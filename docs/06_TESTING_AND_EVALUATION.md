@@ -9,9 +9,12 @@ Two different things:
 ### 1.1 Tracing benchmark (pytest, `analytics/tests/test_benchmark.py`) — gate for milestone M2
 For every `benchmark/cases/*.json` and each method (proportional, fifo, suspected_first):
 - `held_at_window_end`, `exits`, `truncated`, and every trace edge's `attributed / unattributed / unresolved / hop` equal the answer key (abs tol 1e-6).
-- Conservation PASS. Invariants `0 ≤ a* ≤ observed` and `a* + unattributed + u = observed` hold on every edge.
+- Conservation PASS. Invariants `0 ≤ a* ≤ observed` and `a* + unattributed + u = observed` hold on every edge. Per account, attributed sent ≤ attributed received (D32).
 - `expected_patterns` (types FAN_OUT, FAN_IN, CYCLE, SPLIT_MERGE) match exactly. `expected_flags` are present.
-- The cases use string IDs and minute timestamps. Write a small adapter that loads a case into an in-memory DuckDB with the same schema as production, so that **the production engine code is the code under test**.
+- The cases use string IDs and minute timestamps. Write a small adapter that loads a case into an in-memory DuckDB with the same schema as production, so that **the production engine code is the code under test**. The adapter (D27):
+  - maps the string IDs to integer `tx_id`s in `(ts, id)` order, and `min_amount` → `min_follow_usd`, the window in minutes → `window_hours`;
+  - converts the key's pattern shape (`account` → `accounts`; `source`, `merge`, `branches` → `details`) before comparing; a CYCLE's accounts are compared as the rotation that starts at its earliest edge;
+  - treats a missing `exits.returned_to_victim` as 0 (the key omits it when it is 0, so B01–B13 stayed byte-identical when the bucket was added).
 The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you believe an answer key is wrong, **stop and report it**: do not edit the key to make a test pass.
 
 | Case | What it proves | Key expected values |
@@ -29,6 +32,8 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 | B11 | dust threshold | Prop: 0.5 EXIT_BELOW_THRESHOLD; SF: C 50 |
 | B12 | fan-out + fan-in + 3-branch split-merge | D holds 3000 |
 | B13 | size cap | EXIT_SIZE_CAP 200, truncated |
+| B14 | money sent back to the victim (D20) | returned_to_victim 300, B holds 700 (all methods); V never activated |
+| B15 | report TC7 fan-in 5→1 (D32) | FAN_IN at D (5 senders), no SPLIT_MERGE (branches share accounts), D holds 5000 |
 
 ### 1.2 Other analytics tests
 - **Data** (`test_data.py`, on the real DuckDB): row counts; pattern join 3,209 matched exactly once; 15 currencies have FX rates; no NULL keys; `amount_usd > 0`; account keys contain the bank.
@@ -36,6 +41,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 - **Determinism** (NFR4): the same trace twice → byte-identical JSON (excluding runtime_ms).
 - **No label leakage** (FR14): the JSON of every investigator endpoint contains no `is_laundering` / attempt fields (assert on keys).
 - **Temporal leakage** (report TC5): for 200 random transactions, recompute features on a copy of the data with all later rows deleted → identical values.
+- **TC6, no automatic high rank for ordinary large or new-payee payments** (M5; D32): on test days 9–10 Sep, take non-laundering transactions from established senders (≥ 20 earlier transactions) that are large (`amount_vs_sender_mean > 3`) or go to a new payee. Pass if fewer than half of them fall in the top 1% of scores. Their count and top-1% share are reported in the false-positive analysis (E4).
 - **SHAP additivity** (TC14): |Σ shap + base − margin| < 1e-4; every tx_id cited in reasons exists.
 - **RAPID_PASS_THROUGH**: in B01, A and B are flagged; an account holding funds > 24 h is not.
 - **Message** (O1, TC2/TC3): a KYC-threat SMS with a link → high score + cues; a genuine bank OTP/credit alert → low score.
@@ -52,7 +58,7 @@ Component tests for the evidence panel and decision form (Vitest + Testing Libra
 
 ## 2. Evaluation experiments (`make eval` → `results/`)
 ### E1 Attribution correctness (benchmark)
-13 cases × 3 methods: % exact matches (target 100%), and conservation PASS rate. Include a table of B02/B10/B11 showing how the methods differ: this explains *why* the sensitivity range matters.
+15 cases (B01–B15) × 3 methods: % exact matches (target 100%), and conservation PASS rate. Include a table of B02/B10/B11 showing how the methods differ: this explains *why* the sensitivity range matters.
 
 ### E2 Chain recovery on IBM laundering attempts
 For each of the 370 named attempts: source = earliest transaction of the attempt. **Reachable ground truth** = the attempt's transactions reachable from the source by time-respecting paths using only the attempt's own edges (computed with a separate simple BFS). Skip attempts whose reachable set has < 2 edges (report how many were skipped, by typology).

@@ -4,7 +4,7 @@ All defaults live in `analytics/fraudtrace/config.py`.
 
 ## 1. Vocabulary
 - **Source transaction e0** = the reported victim payment `V → v0` of amount `a0` (USD) at position `p0 = (ts_min0, tx_id0)`.
-- **Active account** = an account that has received suspected (victim-derived) funds during the trace. `v0` is active from `p0`. The victim `V` is never activated.
+- **Active account** = an account that has received suspected (victim-derived) funds during the trace. `v0` is active from `p0`. The victim account `V` (the sender of e0) is **never activated**: a traced transfer back to `V` leaves the trace as `EXIT_RETURNED_TO_VICTIM` (D20).
 - **Ledger** = for each active account, a list of **lots** `(amount_usd, suspected: bool, order)`. A lot is a pile of money with a known origin class. `order` increases with arrival.
 - Per traced edge we report (Stage I report §9.5.2):
   - `observed` = transaction amount (fact)
@@ -51,6 +51,7 @@ for each eligible event o = (x → y, amount a) in order:
     if x active: (a*, u) = Allocate(ledger[x], a, method)   else: a* = 0, u = 0
     if a* > 0:
         if y active:                       status = TRACED; hop[y] = min(hop[y], hop[x]+1)
+        elif y == V:                       status = EXIT_RETURNED_TO_VICTIM  (V is never activated)
         elif hop[x] >= H:                  status = EXIT_HOP_LIMIT        (y not activated)
         elif a* < ε:                       status = EXIT_BELOW_THRESHOLD  (y not activated)
         elif active_count >= N:            status = EXIT_SIZE_CAP; truncated = true
@@ -64,17 +65,20 @@ for each eligible event o = (x → y, amount a) in order:
 Notes:
 - **Cycles** terminate naturally: a lot can be consumed only once, so nothing is double-counted (B05).
 - **Same-minute order**: the dataset has minute resolution only, so ties are broken by `tx_id`. Stated as an assumption.
-- **Hop** of an account = the smallest number of transfers from the victim. An edge's hop = `hop[x] + 1`.
+- **Hop** of an account is set when it is activated (`hop[x] + 1`) and lowered if a later traced edge reaches it from an account with a smaller hop. The lowered value is **not** passed on to accounts it has already sent money to (the reference tracer does exactly this; D21). An edge's hop = `hop[x] + 1` at the time of the edge.
+- **Returned to victim** is checked before the hop-limit, threshold and size-cap exits, so money going back to `V` is always counted as returned (D20).
+- **Unresolved money is credited to the receiver** as unsuspected funds: the receiver gets the lot `a − a*`, which includes `u`. This is a deliberate change from Stage I Alg. 9.3 line 11, which credited only `a − a* − u` (D28). The receiver really did receive `a`; leaving `u` out would make its ledger too small, so when it later sent the money on, the same missing amount would be flagged as a shortfall a second time.
 
 ### 2.5 Scalable implementation (never scan all 5M rows)
 Use a min-heap of events keyed by `(ts_min, tx_id)` and a `seen_tx` set.
 On activating account `y` at position `p`: query `out_edges` and `in_edges` where `acct = y` and position `> p` and `ts_min ≤ end` (they are sorted and indexed by acct). Push each unseen tx into the heap. Pop events in order and apply 2.4.
-This is equivalent to the full scan: the only events that matter touch an active account at their time, and each account's events from its activation onward are loaded when it activates. Build a NetworkX `DiGraph` from the trace edges **only** for pattern detection.
+This is equivalent to the full scan: the only events that matter touch an active account at their time, and each account's events from its activation onward are loaded when it activates. Build a NetworkX `MultiDiGraph` (one edge per transaction, key = `tx_id`, so two transfers between the same two accounts keep their own IDs; D29) from the trace edges **only** for pattern detection.
 **Equivalence test:** for the benchmark cases, and for 20 random IBM sources with a small window, the heap version must equal a brute-force scan version (kept in `tests/` as an oracle).
 
 ### 2.6 Outputs and checks
 - `held_attributed(acct)` = suspected lots remaining at the window end.
-- **Conservation** (must PASS on every trace): `a0 = Σ held_attributed + exited_hop_limit + exited_below_threshold + exited_size_cap` (tolerance 1e-6 × a0).
+- **Conservation** (must PASS on every trace): `a0 = Σ held_attributed + returned_to_victim + exited_hop_limit + exited_below_threshold + exited_size_cap`. Tolerance: relative `1e-6 × a0` on real data; the benchmark tests use an absolute `1e-6`, as the reference tracer does (D27).
+- **Per-account check** (Stage I §9.5.2; D32): for every account, attributed sent ≤ attributed received (for `v0`, received includes `a0`).
 - Per account: received/sent/held attributed, opening balance, hop, flags.
 - Flags: `OPENING_BALANCE_ESTIMATED`, `UNEXPLAINED_SHORTFALL`, `HOP_LIMIT_REACHED`, `SIZE_CAP_REACHED`, `HIGH_ACTIVITY_ACCOUNT` (account with > 200 transactions in the window: likely a business/hub, so interpret allocation with care).
 - Evidence-completeness checklist (see 02_ARCHITECTURE §6).
@@ -82,21 +86,24 @@ This is equivalent to the full scan: the only events that matter touch an active
 ### 2.7 Sensitivity
 Run all 3 methods with identical parameters. For each account, and for the total held in traced accounts, show `min–max` across methods and which method gives which value.
 
-## 3. Pattern detection (`patterns/detect.py`) — on trace edges with a* > 0, including the SOURCE edge
+## 3. Pattern detection (`patterns/detect.py`) — on the SOURCE and TRACED edges only
+Exit edges are excluded (D24). The benchmark requires this: in B13, A pays 3 accounts within 24 h but only 2 are traced, and no FAN_OUT is expected.
+**Time order** in patterns is the tracing order `(ts_min, tx_id)`: *time-respecting* means each next edge has a larger position (D25).
+
 | Pattern | Definition (defaults) |
 |---|---|
 | FAN_OUT | account sends to ≥ `k_out = 3` distinct receivers within any 24 h window |
 | FAN_IN | account receives from ≥ `k_in = 3` distinct senders within any 24 h window |
-| CYCLE | time-respecting closed path (each next edge not earlier than the previous) of length ≤ 6 that returns to its start; report each cycle once (canonical rotation) |
-| SPLIT_MERGE | Stage I report Algorithm 9.2: from each account `s` with ≥ 2 distinct receivers, enumerate time-respecting simple paths of length 2..H; group by end account `m`; greedily choose internally node-disjoint paths (earliest first); report if ≥ `b = 2` paths. Cap at 10,000 paths per source (if hit: flag `PATTERN_SEARCH_TRUNCATED`) |
-| RAPID_PASS_THROUGH | an account forwards ≥ 80% of the attributed amount it received within 24 h of its first attributed receipt |
+| CYCLE | time-respecting closed path (each next edge later in `(ts_min, tx_id)` order) of length ≤ 6 that returns to its start; report each cycle once (canonical rotation: start at the sender of the cycle's earliest edge) |
+| SPLIT_MERGE | Stage I report Algorithm 9.2: from each account `s` with ≥ 2 distinct receivers, enumerate time-respecting simple paths of length 2..H; group by end account `m`; greedily choose internally node-disjoint paths (earliest first = ordered by the position of their first edge, then of their next edges; D25); report if ≥ `b = 2` paths. Cap at 10,000 paths per source (if hit: flag `PATTERN_SEARCH_TRUNCATED`) |
+| RAPID_PASS_THROUGH | let `t1` = the account's first attributed receipt; flag it if the attributed amount it sends in `[t1, t1 + 24 h]` (inclusive) is ≥ 80% of the attributed amount it receives in the same interval (D26) |
 Each pattern has: type, accounts, tx_ids, details, and a one-sentence explanation with numbers (e.g. "Funds split from A into 3 routes that re-joined at D within 6 h"). Patterns are **leads**: the UI and report say so.
 IBM typology → expected FraudTrace pattern (for evaluation): FAN-OUT→FAN_OUT; FAN-IN→FAN_IN; CYCLE→CYCLE; SCATTER-GATHER→SPLIT_MERGE; GATHER-SCATTER→FAN_IN and FAN_OUT at the same account; STACK→SPLIT_MERGE; BIPARTITE, RANDOM→no single expected pattern (reported descriptively).
 
 ## 4. Transaction risk score (`risk/`) — MVP, secondary
 **Goal:** give each transaction a risk score and plain-language reasons, shown beside traced edges. It **never** changes tracing.
 **Data:** 1–10 Sep only (R5). Time split: train 1–6 Sep, validation 7–8 Sep, test 9–10 Sep. Label = `is_laundering`.
-**Features** (sender = from account, receiver = to account; computed in DuckDB with window functions using **strictly earlier transactions only**):
+**Features** (sender = from account, receiver = to account; computed in DuckDB with window functions using **strictly earlier transactions only**: transactions in an earlier minute, `ts_min < t`. Same-minute transactions are excluded because their order within a minute is unknown. Stage I §9.3 allowed `≤ t`; D30):
 | Feature | Meaning |
 |---|---|
 | `log_amount_usd` | log(1 + amount) |

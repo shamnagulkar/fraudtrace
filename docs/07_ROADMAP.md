@@ -1,16 +1,16 @@
 # 07 — Implementation Roadmap
 
-**No calendar dates.** The project is built continuously, as fast as possible, milestone by milestone in this order. Each milestone ends with: tests green → commit + push to GitHub → short summary in `docs/PROGRESS.md`. Then the next milestone starts.
+**No calendar dates.** The project is built continuously, as fast as possible, milestone by milestone in this order. Each milestone ends with: tests green → commit + push to GitHub (push only when all tests pass; D33) → short summary in `docs/PROGRESS.md`. Then the next milestone starts.
 
 | # | Milestone | Definition of done |
 |---|---|---|
-| **M0** | Repo + environment | Monorepo layout, Makefile, `.gitignore` (data/ excluded), `.env.example`, README with pinned versions; Python/Java/Node/MySQL installed via Homebrew; `pytest`, `mvn test`, `npm test` run (empty); pushed to GitHub |
+| **M0** | Repo + environment | Monorepo layout, Makefile, `.gitignore` (data/ excluded), `.env.example`, README with pinned versions; Python/Java/Node/MySQL installed via Homebrew (macOS) or apt (WSL2/Ubuntu), and the README covers both; `pytest`, `mvn test`, `npm test` run (empty); pushed to GitHub |
 | **M1** | Data pipeline | `make data` builds DuckDB from the 3 raw files with rules R1–R9; FX rates; attempts parsed and joined; `verify.py` prints every fact in 03_DATA §2; data tests pass |
-| **M2** | **Tracing engine** (critical) | Passes **all 13 benchmark cases** + invariants + equivalence + determinism tests; CLI prints a summary |
+| **M2** | **Tracing engine** (critical) | Passes **all benchmark cases (B01–B15)** + invariants + equivalence + determinism tests; CLI prints a summary |
 | **M3** | Pattern detection + sensitivity | 5 patterns with explanations; benchmark pattern expectations pass |
 | **M4** | Analytics API | FastAPI endpoints with the internal key; label-leak test; OpenAPI exported; trace p95 measured |
-| **M5** | Risk model + SHAP | Leakage test; variants A/B + baselines; metrics in `results/`; `tx_scores`; `/risk/explain` + reasons; additivity test |
-| **M6** | Backend | Auth/JWT/RBAC, users, cases, trace runs, notes, decisions, audit, analytics client; TC1/TC17; `make seed` |
+| **M5** | Risk model + SHAP | Leakage test; TC6 check; variants A/B + baselines; metrics in `results/`; `tx_scores`; `/risk/explain` + reasons; additivity test |
+| **M6** | Backend | Auth/JWT/RBAC, users, cases, trace runs, notes, decisions, audit, analytics client with response validation (02 §7); TC1/TC17; `make seed` |
 | **M7** | Frontend | S1–S6 against the real backend; graph rules; sensitivity view; decision flow |
 | **M8** | Report PDF | Report sections; NOT REVIEWED / NOT AVAILABLE; SHA-256; TC4/TC16 |
 | **M9** | Integration + E2E | Playwright smoke test; full demo on seed cases; bug-fix pass → tag `v1.0-mvp` |

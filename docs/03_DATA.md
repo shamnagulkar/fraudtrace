@@ -81,11 +81,12 @@ attempts(attempt_id INTEGER PRIMARY KEY, typology VARCHAR, header VARCHAR, n_tx 
 attempt_transactions(attempt_id INTEGER, tx_id BIGINT, seq INTEGER)  -- GROUND TRUTH
 tx_features(tx_id BIGINT PRIMARY KEY, ... )   -- created in the risk milestone
 tx_scores(tx_id BIGINT PRIMARY KEY, score DOUBLE, model_version VARCHAR)
-build_manifest(key VARCHAR, value VARCHAR)    -- raw file SHA-256s, row counts, build time; data_version = hash of this
+build_manifest(key VARCHAR, value VARCHAR)    -- raw file SHA-256s, row counts, pipeline version, build time
+-- data_version = SHA-256 of all entries EXCEPT build time (D23): identical raw files give the same data_version on every laptop
 ```
-Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, then cast). **Do not** go through pandas for the full file. `SET memory_limit='3GB'; SET threads=4;`
+Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, then cast). **Do not** go through pandas for the full file. `SET memory_limit='3GB'; SET threads=4;` for this offline build (the read-only API connection uses `memory_limit='4GB'`; D19).
 
-## 7. Simulated complaints (`seed/make_cases.py`)
+## 7. Simulated complaints (`seed/make_seed_cases.py`)
 - 30 positive cases: the earliest transaction (`start_tx_id`) of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM).
 - 10 negative controls: random non-laundering transactions with amount and time distributions similar to the positives.
 - The output goes to the backend seed endpoint/SQL with `origin = SIMULATED_COMPLAINT` and a neutral complaint summary. The answer key goes **only** to `results/seed_answer_key.json`.
