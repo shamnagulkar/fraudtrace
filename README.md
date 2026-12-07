@@ -86,7 +86,8 @@ Run `make help` for the full list.
 | `make benchmark-keys` | regenerate `benchmark/cases/*.json` with the reference tracer | M0 |
 | `make run-backend` | Spring Boot on port 8080 | M0 (empty app) |
 | `make run-frontend` | Vite dev server on port 5173 | M0 (template page) |
-| `make data` | build `data/processed/fraudtrace.duckdb` | M1 |
+| `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
+| `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make run-analytics` | analytics API on 127.0.0.1:8001 | M4 |
 | `make train` | train the risk model | M5 |
 | `make seed` | create the simulated demo cases | M6 |

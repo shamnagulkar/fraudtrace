@@ -41,7 +41,7 @@ endef
 
 .PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend benchmark-keys \
-        data train seed eval run-analytics run-backend run-frontend
+        data verify-data train seed eval run-analytics run-backend run-frontend
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -88,8 +88,12 @@ benchmark-keys: ## Regenerate benchmark/cases/*.json with the reference tracer
 	$(PY) $(ROOT)/benchmark/reference/make_cases.py
 
 # --- Later milestones -----------------------------------------------------------
-data: ## Build data/processed/fraudtrace.duckdb from data/raw (M1)
-	$(call not_yet,M1)
+data: ## Build data/processed/fraudtrace.duckdb from data/raw, then verify it (M1)
+	cd $(ROOT) && $(PY) -m fraudtrace.data.ingest
+	cd $(ROOT) && $(PY) -m fraudtrace.data.verify
+
+verify-data: ## Re-check the built database against 03_DATA §2 and rules R1–R9
+	cd $(ROOT) && $(PY) -m fraudtrace.data.verify
 
 train: ## Train the risk model, write tx_features/tx_scores (M5)
 	$(call not_yet,M5)

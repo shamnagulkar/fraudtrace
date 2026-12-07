@@ -24,3 +24,18 @@ One short entry per milestone (docs/07_ROADMAP.md): what was built, test results
 - The Makefile always uses Homebrew's Python 3.11, Java 21, Node 26 and MySQL 8.4 on macOS, even if the shell defaults to something else.
 - npm leaves the optional macOS file watcher `fsevents` install script unapproved. It is not needed (it ships prebuilt), so the warning can be ignored.
 - MySQL is installed but not started; it is first needed in M6 (`brew services start mysql@8.4`).
+
+## M1 Data pipeline — done (7 Dec 2026)
+
+**Built**
+- `make data` builds `data/processed/fraudtrace.duckdb` straight from the 3 raw files with DuckDB SQL (no pandas), memory cap 3 GB, 4 threads. Build time about 7 s, file 548 MB, peak memory about 3.0 GB. Then it runs `verify.py`. `make verify-data` re-runs the checks.
+- `analytics/fraudtrace/config.py` (paths, DuckDB caps, data constants), `data/ingest.py`, `data/fx.py`, `data/patterns.py`, `data/verify.py`.
+- Tables: `transactions` (tx_id = CSV row number), `out_edges` / `in_edges` (non-self, sorted by account/time/id, indexed), `accounts`, `fx_rates`, `attempts`, `attempt_transactions`, `build_manifest`.
+- Every ID is read as text. The pattern file is parsed block by block; an attempt's start is its earliest transaction by (ts_min, tx_id), never its first row in the file.
+- `data_version` fa774011aab4…: identical after a rebuild (D23).
+
+**verify.py**: 12/12 facts of 03_DATA §2 confirmed, 14/14 integrity checks OK (R1, R2 on all 5,078,345 rows, R3, R6, R7, sorted edges, data_version). No fact differed, so no design change. Details found on load are in D36 (bank IDs without leading zeros in the accounts file, duplicate account numbers in different banks, tolerances).
+
+**Tests** (`make test`, exit code 0)
+- analytics: 43 passed. Pipeline tests on tiny hand-made raw files (row order, leading zeros, duplicates, self-transfers, chained FX rate, out-of-order STACK block, a pattern row matching two duplicates, malformed pattern files, missing raw files) + tests on the real database (row counts, pattern join exactly once, 15 FX rates, no NULL keys, amount_usd > 0, keys contain the bank, attempt starts on real out-of-order blocks).
+- backend: 1 passed. frontend: 1 passed.

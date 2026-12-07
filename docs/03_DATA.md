@@ -27,7 +27,7 @@ How: create a free Kaggle account → dataset page → download each file indivi
 | Exact duplicate rows | 9 |
 | Attempt duration | median ~3.1 days, 90% within ~4.6 days |
 | ACH share of laundering | ~87% (simulator artefact: see risk model rule) |
-If a value differs, **do not silently continue**: print the difference, record the real value in `docs/DECISION_LOG.md`, and continue only if the design is unaffected.
+Facts marked ~ are checked with stated tolerances (counts ±10%, shares ±2 percentage points, ±5 for the ~60% share, durations ±0.2 days); `verify.py` prints each tolerance (D36). If a value differs, **do not silently continue**: print the difference, record the real value in `docs/DECISION_LOG.md`, and continue only if the design is unaffected.
 
 ## 3. Raw columns (`HI-Small_Trans.csv`)
 `Timestamp, From Bank, Account, To Bank, Account, Amount Received, Receiving Currency, Amount Paid, Payment Currency, Payment Format, Is Laundering`
@@ -76,6 +76,8 @@ in_edges   AS SELECT tx_id, to_key AS acct, from_key AS other, ts_min, amount_us
 -- materialise both as tables physically sorted by (acct, ts_min, tx_id) and add indexes on acct:
 -- this makes "all transactions of account X between t1 and t2" a fast lookup.
 accounts(account_key VARCHAR PRIMARY KEY, bank VARCHAR, account VARCHAR, bank_name VARCHAR, entity_id VARCHAR, entity_name VARCHAR)
+-- accounts = every account that appears in a transaction (515,088 of the 518,581 in the file). HI-Small_accounts.csv
+-- writes Bank ID WITHOUT leading zeros ('10' for '010'), so the join compares banks with zeros stripped (D36).
 fx_rates(currency VARCHAR PRIMARY KEY, usd_rate DOUBLE, n_obs INTEGER, method VARCHAR)
 attempts(attempt_id INTEGER PRIMARY KEY, typology VARCHAR, header VARCHAR, n_tx INTEGER, start_tx_id BIGINT, start_ts TIMESTAMP, end_ts TIMESTAMP)
 attempt_transactions(attempt_id INTEGER, tx_id BIGINT, seq INTEGER)  -- GROUND TRUTH
