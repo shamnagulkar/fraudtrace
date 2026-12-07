@@ -89,11 +89,13 @@ build_manifest(key VARCHAR, value VARCHAR)    -- raw file SHA-256s, row counts, 
 Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, then cast). **Do not** go through pandas for the full file. `SET memory_limit='3GB'; SET threads=4;` for this offline build (the read-only API connection uses `memory_limit='4GB'`; D19).
 
 ## 7. Simulated complaints (`seed/make_seed_cases.py`)
-- **Simulated victim payment** (D38; `data/victim_payment.py`, one rule for every typology). The data has no victims, so for each attempt:
-  - *entry account* = the sender of the attempt's earliest transaction (by `(ts_min, tx_id)`);
-  - *victim payment* (the case's source transaction) = the latest non-self transaction INTO the entry account strictly before that earliest attempt transaction;
-  - if there is none, fall back to the earliest attempt transaction itself and mark the case `fallback_start` (the entry account then plays the victim and is not traced).
-  On HI-Small: 291 of 370 attempts get an entry inflow, 79 use the fallback.
-- 30 positive cases: the simulated victim payments of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM). The answer key records the rule used (`entry_inflow` / `fallback_start`).
+- **Simulated victim payment** (D38; `data/victim_payment.py`). This is a **simulation assumption**: the data has no victims, so for each attempt one payment that brought money into the attempt plays the victim's payment. One rule for every typology:
+  - *entry account* = the sender of the attempt's earliest transaction (*start*, by `(ts_min, tx_id)`);
+  - *look-back* = non-self payments into the entry account in the 120 h before the start (from `start − 120 h`, strictly before the start's position);
+  1. `inflow_ge_first`: the latest look-back payment with `amount_usd` ≥ the start's `amount_usd`;
+  2. `inflow_largest`: otherwise the largest look-back payment (ties: the latest);
+  3. `fallback_start`: otherwise the start itself (the entry account then plays the victim and is not traced).
+  The rule used is stored for every case. On HI-Small: 166 `inflow_ge_first`, 116 `inflow_largest`, 88 `fallback_start` (per typology in D38).
+- 30 positive cases: the simulated victim payments of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM). The answer key records the rule used (`inflow_ge_first` / `inflow_largest` / `fallback_start`).
 - 10 negative controls: random non-laundering transactions with amount and time distributions similar to the positives.
 - The output goes to the backend seed endpoint/SQL with `origin = SIMULATED_COMPLAINT` and a neutral complaint summary. The answer key goes **only** to `results/seed_answer_key.json`.

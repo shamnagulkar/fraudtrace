@@ -136,12 +136,30 @@ Python 3.11.18; Java 21 LTS (OpenJDK 21.0.13); Maven 3.9.11 via the Maven wrappe
 - **Evidence completeness:** "Opening balances known" = NO if any UNEXPLAINED_SHORTFALL (Stage I TC13: missing history lowers completeness), else ESTIMATED (ESTIMATED mode) or ASSUMED_ZERO (ZERO mode). "All suspected funds followed" = NO if any money left at the hop limit, threshold or size cap (money returned to the victim counts as followed). "Risk scores available" = NOT_AVAILABLE until M5. The score counts YES and ESTIMATED, as in the 02 §6 example.
 - **Equivalence-test sources:** most money in this data stays within 1–2 accounts for 24 h, so a purely random source rarely tests anything. The 20 random sources (fixed seed) are therefore drawn from three groups: 8 transactions whose receiver passes money on within 24 h, 8 attempt starts, and 4 transactions into the 10 busiest sending hubs (before 11 Sep). A guard test requires at least 8 of the 20 to reach ≥ 3 accounts. Two extra attempt starts are also checked with the default 120 h window.
 
-## D38 Simulated victim payment for an attempt — DECIDED (7 Dec 2026), closes O-C.1
-The M2 sanity traces showed that "source = the attempt's earliest transaction" fits some typologies badly: in a FAN-OUT that transaction is sent BY the fan-out account, which then plays the victim, so the other branches are never traced. New rule, the same for every typology, used by the seed cases (M6) and the evaluation (E2/E3, M10); **the engine does not change**:
-- entry account = the sender of the attempt's earliest transaction (by `(ts_min, tx_id)`);
-- simulated victim payment = the latest non-self transaction INTO the entry account strictly before that earliest attempt transaction;
-- if none exists, fall back to the earliest attempt transaction and mark the case `fallback_start`.
-E2's reachable ground truth starts from the entry account at the source time (06 §2). On HI-Small: 291 attempts `entry_inflow`, 79 `fallback_start`; the median gap between the victim payment and the attempt start is about 12 h (max about 9.8 days). The victim payment itself may be an edge labelled laundering (42 of 291): that only matters for label-based metrics, which use the attempt's own transactions. Implemented in `data/victim_payment.py`; it reads ground truth, so it is never called by the engine or the investigator API.
+## D38 Simulated victim payment for an attempt — DECIDED (7 Dec 2026), revised the same day (closes O-C.1 and O-D)
+A **simulation assumption** (the data has no victims); the evaluation and the report must call it that. Used by the seed cases (M6) and E2/E3 (M10); **the engine does not change**. Implemented in `data/victim_payment.py`; it reads ground truth, so the engine and the investigator API never call it.
+- entry account = the sender of the attempt's earliest transaction (*start*, by `(ts_min, tx_id)`);
+- look-back = non-self payments into the entry account from `start − 120 h` up to, strictly before, the start's position;
+- (1) `inflow_ge_first`: the latest look-back payment with `amount_usd` ≥ the start's `amount_usd`; (2) `inflow_largest`: otherwise the largest look-back payment (ties: the latest); (3) `fallback_start`: otherwise the start itself.
+- The rule used is stored for every case. E2/E3 report counts per rule and per typology (06 §2).
+
+Why: the first rule ("source = the attempt's earliest transaction") made the fan-out account the victim in FAN-OUT attempts (O-C.1). Its replacement ("the latest inflow, any size", O-D) often picked a payment too small to fund the attempt: median 10.5% of what the entry account then sent into the attempt. The amount condition prefers an inflow that could have funded the first attempt transfer; the 120 h look-back matches the default trace window.
+
+Counts on HI-Small:
+
+| Typology | inflow_ge_first | inflow_largest | fallback_start | total |
+|---|---|---|---|---|
+| BIPARTITE | 30 | 9 | 10 | 49 |
+| CYCLE | 25 | 11 | 18 | 54 |
+| FAN-IN | 14 | 16 | 10 | 40 |
+| FAN-OUT | 19 | 19 | 10 | 48 |
+| GATHER-SCATTER | 18 | 21 | 12 | 51 |
+| RANDOM | 19 | 14 | 8 | 41 |
+| SCATTER-GATHER | 18 | 14 | 12 | 44 |
+| STACK | 23 | 12 | 8 | 43 |
+| All | 166 | 116 | 88 | 370 |
+
+Effect on the 38 FAN-OUT attempts that are inflow-based under either rule (attempt transactions that appear as TRACED edges, default parameters; "latest inflow" → this rule): PROPORTIONAL 69/250 → 67/250, SUSPECTED_FIRST 30/250 → 41/250. Split by the new rule: `inflow_ge_first` (19 attempts) PROP 49/86 → 47/86, SF 16/86 → 27/86; `inflow_largest` (19) PROP 20/164 → 20/164, SF 14/164 → 14/164. So the rule helps where a large enough inflow exists. For the `inflow_largest` attempts, no payment in the 120 h before the start is as large as the first attempt transfer: the money they fan out is not visible as an inflow in the data (it shows as UNEXPLAINED_SHORTFALL), and no choice of source can trace it. E2 must report this per rule.
 
 ## D39 UNEXPLAINED_SHORTFALL message — DECIDED (7 Dec 2026), closes O-C.2
 Early-September traces nearly always show this flag because the dataset starts on 1 Sep 2022. The flag and the algorithm stay as they are. Its message now says why: "Account sent X USD more than its known balance. Its balance before 1 Sep 2022 is not in the dataset, so money it held earlier cannot be seen." The standard assumptions list of every trace now includes: "Balances before 1 Sep 2022 are not in the dataset: money an account held before then cannot be seen. A transfer larger than the known balance is recorded as unresolved and flagged UNEXPLAINED_SHORTFALL."
@@ -160,5 +178,4 @@ Early-September traces nearly always show this flag because the dataset starts o
 - **Performance check:** 198 real traces (66 sources × 3 methods) take at most 120 ms each including patterns. A synthetic dense graph of 300 accounts and 3,000 edges takes 4.8 s and gives about 62,000 SPLIT_MERGE leads; real traces are far sparser.
 
 ## OPEN
-- **O-D** The "latest inflow" victim payment (D38) is often small compared with the attempt. For the 291 `entry_inflow` attempts, the victim payment ÷ the attempt money sent by the entry account has a median of 0.105; 50% are below 10% and 34% are at or above 50%. When it is small, the victim money is used up by the first transfer out (e.g. attempt 212: 150 USD in, then a 16-branch fan-out of about 162,000 USD, so 1 branch is traced). Under D38, FAN-OUT attempt transactions traced (PROPORTIONAL) went from 38/250 to 69/250, and under SUSPECTED_FIRST from 38/250 to 30/250. Possible alternatives, for the user to decide before M6/M10: the largest inflow in the 24 h before the start, or the latest inflow at least as large as the first attempt transfer. Not changed.
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".
