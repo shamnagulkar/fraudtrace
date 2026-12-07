@@ -1,6 +1,7 @@
 """Command-line trace: `make trace TX=<tx_id>` or `python -m fraudtrace.tracing.cli <tx_id> [options]`.
 
-Prints a short summary of one trace; --json writes the full TraceResult.
+Prints a short summary of one trace with its patterns; --json writes the full TraceResult;
+--sensitivity runs all 3 methods and prints the held ranges.
 """
 import argparse
 import sys
@@ -10,7 +11,8 @@ from pathlib import Path
 from fraudtrace import config
 from fraudtrace.tracing import store as store_mod
 from fraudtrace.tracing.engine import trace
-from fraudtrace.tracing.models import Method, OpeningBalanceMode, TraceParams, TraceResult
+from fraudtrace.tracing.models import Method, OpeningBalanceMode, SensitivityResult, TraceParams, TraceResult
+from fraudtrace.tracing.sensitivity import sensitivity
 
 
 def usd(x: float) -> str:
@@ -21,7 +23,7 @@ def share(x: float, total: float) -> str:
     return f"{x:,.2f} USD ({x / total:.1%})" if total else usd(x)
 
 
-def summary_text(r: TraceResult, top: int = 5) -> str:
+def summary_text(r: TraceResult, top: int = 5, max_patterns: int = 8) -> str:
     s, p, a0 = r.summary, r.params, r.summary.source_amount_usd
     lines = [
         f"Trace of transaction {r.source.tx_id}  ({p['method']}, window {p['window_hours']:g} h, hop limit {p['hop_limit']}, "
@@ -43,6 +45,28 @@ def summary_text(r: TraceResult, top: int = 5) -> str:
     flags = Counter(code for n in r.nodes for code in n.flags)
     if flags:
         lines.append("  Account flags : " + ", ".join(f"{code} x{n}" for code, n in sorted(flags.items())))
+    counts = Counter(p.type for p in r.patterns)
+    lines.append(f"  Patterns      : {len(r.patterns)}" + (" (" + ", ".join(f"{k} x{n}" for k, n in counts.items()) + ")" if counts else "")
+                 + "  [leads, not proof]")
+    for p in r.patterns[:max_patterns]:
+        lines.append(f"    - {p.type:<18} {p.explanation}")
+    if len(r.patterns) > max_patterns:
+        lines.append(f"    ... {len(r.patterns) - max_patterns} more (see --json)")
+    return "\n".join(lines)
+
+
+def sensitivity_text(s: SensitivityResult, top: int = 10) -> str:
+    """Held at window end per account under the 3 methods (04 §2.7)."""
+    def row(label, rng):
+        v = rng.values
+        return (f"  {label:<22} {v['proportional']:>14,.2f} {v['fifo']:>14,.2f} {v['suspected_first']:>14,.2f}"
+                f"   {rng.min:,.2f} ({'/'.join(rng.min_methods)}) - {rng.max:,.2f} ({'/'.join(rng.max_methods)})")
+    lines = ["Sensitivity: held attributed USD at window end",
+             f"  {'account':<22} {'Proportional':>14} {'FIFO':>14} {'Suspected-first':>14}   range (method)",
+             row("TOTAL held", s.ranges.total_held)]
+    lines += [row(a.account, a.held) for a in s.ranges.accounts[:top]]
+    if len(s.ranges.accounts) > top:
+        lines.append(f"  ... {len(s.ranges.accounts) - top} more accounts")
     return "\n".join(lines)
 
 
@@ -56,6 +80,7 @@ def parse_args(argv):
     ap.add_argument("--max-accounts", type=int, default=config.TRACE_MAX_ACCOUNTS)
     ap.add_argument("--opening", choices=[m.value for m in OpeningBalanceMode], default=config.TRACE_OPENING_BALANCE_MODE)
     ap.add_argument("--json", type=Path, help="also write the full TraceResult JSON to this file")
+    ap.add_argument("--sensitivity", action="store_true", help="also run all 3 methods and show the held ranges")
     ap.add_argument("--db", type=Path, default=config.DUCKDB_PATH)
     return ap.parse_args(argv)
 
@@ -69,14 +94,20 @@ def main(argv=None) -> int:
                          hop_limit=args.hop_limit, min_follow_usd=args.min_follow_usd,
                          max_accounts=args.max_accounts, opening_balance_mode=args.opening)
     con = store_mod.connect(args.db)
+    sens = None
     try:
-        result = trace(store_mod.TransactionStore(con), params)
+        store = store_mod.TransactionStore(con)
+        result = trace(store, params)
+        if args.sensitivity:
+            sens = sensitivity(store, params)
     except ValueError as e:                      # unknown transaction or a self-transfer
         print(f"Cannot trace: {e}", file=sys.stderr)
         return 1
     finally:
         con.close()
     print(summary_text(result))
+    if sens:
+        print(sensitivity_text(sens))
     if args.json:
         args.json.write_text(result.to_json())
         print(f"  Full result   : {args.json}")

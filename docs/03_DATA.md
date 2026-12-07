@@ -89,6 +89,11 @@ build_manifest(key VARCHAR, value VARCHAR)    -- raw file SHA-256s, row counts, 
 Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, then cast). **Do not** go through pandas for the full file. `SET memory_limit='3GB'; SET threads=4;` for this offline build (the read-only API connection uses `memory_limit='4GB'`; D19).
 
 ## 7. Simulated complaints (`seed/make_seed_cases.py`)
-- 30 positive cases: the earliest transaction (`start_tx_id`) of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM).
+- **Simulated victim payment** (D38; `data/victim_payment.py`, one rule for every typology). The data has no victims, so for each attempt:
+  - *entry account* = the sender of the attempt's earliest transaction (by `(ts_min, tx_id)`);
+  - *victim payment* (the case's source transaction) = the latest non-self transaction INTO the entry account strictly before that earliest attempt transaction;
+  - if there is none, fall back to the earliest attempt transaction itself and mark the case `fallback_start` (the entry account then plays the victim and is not traced).
+  On HI-Small: 291 of 370 attempts get an entry inflow, 79 use the fallback.
+- 30 positive cases: the simulated victim payments of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM). The answer key records the rule used (`entry_inflow` / `fallback_start`).
 - 10 negative controls: random non-laundering transactions with amount and time distributions similar to the positives.
 - The output goes to the backend seed endpoint/SQL with `origin = SIMULATED_COMPLAINT` and a neutral complaint summary. The answer key goes **only** to `results/seed_answer_key.json`.

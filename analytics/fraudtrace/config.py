@@ -49,3 +49,14 @@ HIGH_ACTIVITY_TX_COUNT = 200             # more transactions than this in the wi
 AMOUNT_EPS = 1e-12        # an amount at or below this is treated as zero
 LOT_DUST_EPS = 1e-9       # a lot at or below this is removed from a ledger after a withdrawal
 CONSERVATION_REL_TOL = 1e-6   # conservation must hold within 1e-6 x source amount (D27)
+
+# --- Pattern detection (04_ALGORITHMS §3, milestone M3) ----------------------------
+# Patterns are found on the SOURCE and TRACED edges of one trace only (D24).
+PATTERN_FAN_K_OUT = 3                   # FAN_OUT: >= 3 distinct receivers ...
+PATTERN_FAN_K_IN = 3                    # FAN_IN: >= 3 distinct senders ...
+PATTERN_FAN_WINDOW_MIN = 24 * 60        # ... within any 24 h window (inclusive)
+PATTERN_CYCLE_MAX_LEN = 6               # CYCLE: closed time-respecting path of at most 6 transfers
+PATTERN_SPLIT_MIN_BRANCHES = 2          # SPLIT_MERGE: >= 2 node-disjoint routes; route length 2..hop_limit
+PATTERN_PATH_CAP = 10_000               # max paths explored per start (else PATTERN_SEARCH_TRUNCATED)
+PATTERN_RAPID_WINDOW_MIN = 24 * 60      # RAPID_PASS_THROUGH: look at [t1, t1 + 24 h] (inclusive) ...
+PATTERN_RAPID_SHARE = 0.8               # ... and flag if sent >= 80% of received (D26)

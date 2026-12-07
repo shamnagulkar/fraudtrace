@@ -169,3 +169,30 @@ class TraceResult(_Model):
         if not include_runtime:
             data["summary"].pop("runtime_ms")
         return json.dumps(data, sort_keys=True, separators=(",", ":"))
+
+
+# --- Sensitivity (04 §2.7): POST /trace/sensitivity -> {proportional, fifo, suspected_first, ranges}
+class MethodRange(_Model):
+    values: dict[str, float]          # method -> value (keys: proportional, fifo, suspected_first)
+    min: float
+    max: float
+    min_methods: list[str]            # every method that gives the min (ties included)
+    max_methods: list[str]
+
+
+class AccountSensitivity(_Model):
+    account: str
+    traced_by: list[str]              # methods whose trace reached this account
+    held: MethodRange                 # held attributed at window end (0 where not reached)
+
+
+class SensitivityRanges(_Model):
+    total_held: MethodRange
+    accounts: list[AccountSensitivity]
+
+
+class SensitivityResult(_Model):
+    proportional: TraceResult
+    fifo: TraceResult
+    suspected_first: TraceResult
+    ranges: SensitivityRanges

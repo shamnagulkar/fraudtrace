@@ -1,6 +1,8 @@
 """The tracing engine (04_ALGORITHMS §2.4). The exact semantics are those of the reference
 tracer benchmark/reference/ref_tracer.py; the benchmark tests check that they agree.
 
+Patterns (M3) are detected afterwards on the traced edges (patterns/detect.py).
+
 Story of one trace
   1. The victim V paid a0 to account v0 (the source transaction e0). v0 becomes ACTIVE with a
      ledger holding its opening balance (not suspected) and a0 (suspected).
@@ -26,6 +28,7 @@ import time
 from collections import defaultdict
 
 from fraudtrace import config
+from fraudtrace.patterns.detect import PatternEdge, detect_patterns
 from fraudtrace.tracing.allocation import Ledger
 from fraudtrace.tracing.events import HeapEventSource
 from fraudtrace.tracing.models import (EXIT_STATUSES, CompletenessCheck, EdgeStatus, EvidenceCompleteness,
@@ -33,6 +36,10 @@ from fraudtrace.tracing.models import (EXIT_STATUSES, CompletenessCheck, EdgeSta
                                        SourceTx, Summary, TraceEdge, TraceParams, TraceResult)
 from fraudtrace.tracing.store import Event, TransactionStore
 from fraudtrace.tracing.timefmt import iso_from_minutes
+
+# Why a shortfall happens on this data (D39): the dataset starts on 1 Sep 2022.
+SHORTFALL_REASON = ("Its balance before 1 Sep 2022 is not in the dataset, "
+                    "so money it held earlier cannot be seen.")
 
 METHOD_ASSUMPTIONS = {
     Method.PROPORTIONAL: "Proportional: money leaves an account in the same mix as its balance (the neutral middle estimate).",
@@ -87,8 +94,10 @@ class Tracer:
         self._start_with_source()
         while (event := self.events.next_event()) is not None:
             self._process(event)
-        runtime_ms = int((time.perf_counter() - started) * 1000)
-        return self._build_result(runtime_ms)
+        result = self._build_result()
+        # Runtime covers the whole trace, including pattern detection and the result lookups.
+        result.summary.runtime_ms = int((time.perf_counter() - started) * 1000)
+        return result
 
     def _start_with_source(self) -> None:
         """Step 1: activate v0 (opening lot first, it is older) and give it the victim's a0."""
@@ -116,7 +125,7 @@ class Tracer:
             self._record_edge(event, status, attributed, unresolved, edge_hop)
             if unresolved > 0:
                 self._flag("UNEXPLAINED_SHORTFALL", x, event.tx_id,
-                           f"Account sent {unresolved:,.2f} USD more than its known balance.")
+                           f"Account sent {unresolved:,.2f} USD more than its known balance. {SHORTFALL_REASON}")
 
         if y in self.hop:                           # y may have just been activated by _route
             if status == EdgeStatus.TRACED:
@@ -188,11 +197,12 @@ class Tracer:
         """Suspected money each active account still holds at the end of the window."""
         return {acct: ledger.suspected_total() for acct, ledger in self.ledgers.items()}
 
-    def _build_result(self, runtime_ms: int) -> TraceResult:
+    def _build_result(self) -> TraceResult:
         held = self.held()
         held_total = sum(held.values())
         exits_total = sum(self.exited.values())
         conservation_ok = abs(held_total + exits_total - self.a0) <= config.CONSERVATION_REL_TOL * self.a0
+        patterns = self._patterns()
         for code in ("HOP_LIMIT_REACHED", "SIZE_CAP_REACHED"):
             for acct in [a for a, codes in self.node_flags.items() if code in codes]:
                 self.flags.append(Flag(code=code, account=acct, message=_FLAG_TEXT[code]))
@@ -220,12 +230,21 @@ class Tracer:
                 exited_size_cap_usd=self.exited[EdgeStatus.EXIT_SIZE_CAP],
                 conservation_check="PASS" if conservation_ok else "FAIL",
                 accounts=len(nodes), edges=len(self.edges), max_hop_reached=max(self.hop.values()),
-                truncated=self.truncated, runtime_ms=runtime_ms),
-            patterns=[],                              # pattern detection is milestone M3
+                truncated=self.truncated, runtime_ms=0),
+            patterns=patterns,
             flags=self.flags,
             assumptions=self._assumptions(),
             evidence_completeness=self._evidence_completeness(),
         )
+
+    def _patterns(self) -> list:
+        """Patterns on the SOURCE and TRACED edges only (D24). They never change amounts."""
+        edges = [PatternEdge(e["tx_id"], e["from"], e["to"], e["ts_min"], e["attributed"]) for e in self.edges]
+        patterns, flags = detect_patterns(edges, max_route_len=self.params.hop_limit)
+        for f in flags:
+            self._node_flag(f.account, f.code)
+            self.flags.append(f)
+        return patterns
 
     def _node(self, acct: str, held: float, info) -> Node:
         bank, entity = info if info else (None, None)
@@ -265,6 +284,8 @@ class Tracer:
             f"at most {p.max_accounts} accounts.",
             "Transactions in the same minute are ordered by transaction ID (the data has minute resolution only).",
             "Money sent back to the victim is counted as returned, not traced further.",
+            "Balances before 1 Sep 2022 are not in the dataset: money an account held before then cannot be seen. "
+            "A transfer larger than the known balance is recorded as unresolved and flagged UNEXPLAINED_SHORTFALL.",
         ]
 
     def _evidence_completeness(self) -> EvidenceCompleteness:

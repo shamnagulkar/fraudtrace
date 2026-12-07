@@ -44,6 +44,9 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 - **TC6, no automatic high rank for ordinary large or new-payee payments** (M5; D32): on test days 9–10 Sep, take non-laundering transactions from established senders (≥ 20 earlier transactions) that are large (`amount_vs_sender_mean > 3`) or go to a new payee. Pass if fewer than half of them fall in the top 1% of scores. Their count and top-1% share are reported in the false-positive analysis (E4).
 - **SHAP additivity** (TC14): |Σ shap + base − margin| < 1e-4; every tx_id cited in reasons exists.
 - **RAPID_PASS_THROUGH**: in B01, A and B are flagged; an account holding funds > 24 h is not.
+- **Patterns** (`test_patterns.py`): 24 h window boundary (inclusive), repeated payments count once, time-respecting cycles only, cycle length ≤ 6 and canonical rotation, SPLIT_MERGE needs disjoint middle accounts and routes of ≥ 2 transfers within the hop limit, the search cap raises `PATTERN_SEARCH_TRUNCATED`, patterns use traced edges only (all cases × 3 methods), deterministic order.
+- **Sensitivity**: B02 account B 10,000 / 5,000 / 15,000 with min FIFO and max SF; B10 an account not reached by a method holds 0; B11 total held differs by method; the 3 runs differ only in method.
+- **Simulated victim payment** (`test_victim_payment.py`, D38): one source per attempt; the inflow is the latest non-self payment into the entry account strictly before the attempt start; fallbacks have no earlier inflow.
 - **Message** (O1, TC2/TC3): a KYC-threat SMS with a link → high score + cues; a genuine bank OTP/credit alert → low score.
 
 ### 1.3 Backend tests (JUnit + Spring Boot Test + Testcontainers-MySQL or H2 in MySQL mode)
@@ -61,7 +64,7 @@ Component tests for the evidence panel and decision form (Vitest + Testing Libra
 15 cases (B01–B15) × 3 methods: % exact matches (target 100%), and conservation PASS rate. Include a table of B02/B10/B11 showing how the methods differ: this explains *why* the sensitivity range matters.
 
 ### E2 Chain recovery on IBM laundering attempts
-For each of the 370 named attempts: source = earliest transaction of the attempt. **Reachable ground truth** = the attempt's transactions reachable from the source by time-respecting paths using only the attempt's own edges (computed with a separate simple BFS). Skip attempts whose reachable set has < 2 edges (report how many were skipped, by typology).
+For each of the 370 named attempts: source = the simulated victim payment (03_DATA §7, D38). **Reachable ground truth** = the attempt's transactions reachable from the **entry account at the source time** by time-respecting paths using only the attempt's own edges (computed with a separate simple BFS): the first step is any attempt transaction sent by the entry account at or after the source position. Report the `entry_inflow` and `fallback_start` attempts separately as well as together (in a fallback the entry account is the victim, so the engine cannot follow its other branches). Skip attempts whose reachable set has < 2 edges (report how many were skipped, by typology).
 Run the default trace (each method). Metrics per attempt, then aggregated **by typology**:
 - **Edge recall** = reachable attempt transactions that appear as TRACED edges ÷ reachable attempt transactions.
 - **Account recall** (the same, for accounts).

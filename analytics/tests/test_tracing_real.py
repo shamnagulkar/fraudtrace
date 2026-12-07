@@ -150,3 +150,25 @@ def test_cli_rejects_an_unknown_transaction(capsys):
     from fraudtrace.tracing import cli
     assert cli.main([str(10**9)]) == 1
     assert "does not exist" in capsys.readouterr().err
+
+
+def test_cli_sensitivity_and_patterns(sources, capsys):
+    from fraudtrace.tracing import cli
+    assert cli.main([str(sources[0]), "--sensitivity"]) == 0
+    text = capsys.readouterr().out
+    assert "Patterns      :" in text and "leads, not proof" in text
+    assert "Sensitivity: held attributed USD at window end" in text and "TOTAL held" in text
+
+
+@pytest.mark.parametrize("index", [0, 8, 15])
+def test_real_patterns_use_traced_edges_and_sensitivity_brackets_each_method(store, sources, index):
+    from fraudtrace.tracing.sensitivity import sensitivity
+    s = sensitivity(store, TraceParams(source_tx_id=sources[index]))
+    for run in (s.proportional, s.fifo, s.suspected_first):
+        assert_invariants(run)
+        traced = {e.tx_id for e in run.edges}
+        nodes = {n.account for n in run.nodes} | {run.source.from_account}
+        for p in run.patterns:
+            assert set(p.tx_ids) <= traced and set(p.accounts) <= nodes and p.explanation
+    for a in s.ranges.accounts:
+        assert a.held.min <= min(a.held.values.values()) + 1e-9 and a.held.max >= max(a.held.values.values()) - 1e-9

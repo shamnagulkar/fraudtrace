@@ -185,7 +185,7 @@ Errors use one JSON shape: `{timestamp, status, error, message, path}`. Access d
                   "details": { "source": "…", "merge": "…", "branches": [[1,3],[2,4]] },
                   "explanation": "Funds split from A into 2 routes that re-joined at D within 9 h." } ],
   "flags": [ { "code": "UNEXPLAINED_SHORTFALL", "account": "…", "tx_id": 1,
-               "message": "Account sent 500.00 USD more than its known balance." } ],
+               "message": "Account sent 500.00 USD more than its known balance. Its balance before 1 Sep 2022 is not in the dataset, so money it held earlier cannot be seen." } ],
   "assumptions": [ "Allocation method: Proportional — …", "Opening balance: estimated lower bound — …",
                    "Currency converted to USD at dataset-derived rates", "Window 120 h, hop limit 6" ],
   "evidence_completeness": { "checks": [ {"name": "Opening balances known", "status": "ESTIMATED"},

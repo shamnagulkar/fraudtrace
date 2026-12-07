@@ -65,3 +65,22 @@ One short entry per milestone (docs/07_ROADMAP.md): what was built, test results
 | STACK (4) | 343725 | 3 (hop 3) | 13 / 0 | 100.0% | none | PASS | 13 ms |
 
 Open findings for later milestones are in DECISION_LOG O-C (attempt start as "victim payment" fits FAN-OUT badly; early-September traces nearly always show UNEXPLAINED_SHORTFALL).
+
+## O-C decisions (7 Dec 2026, before M3)
+- **D38 Simulated victim payment:** the latest non-self payment into the attempt's entry account strictly before the attempt starts, or the attempt start marked `fallback_start` if there is none. One rule for all typologies; the engine is unchanged. `data/victim_payment.py` + 4 tests. HI-Small: 291 entry inflow, 79 fallback. 03_DATA §7 and E2 (06 §2) updated.
+- **D39 UNEXPLAINED_SHORTFALL:** the message now explains that balances before 1 Sep 2022 are not in the dataset, and every trace's assumptions list says so.
+- New open finding **O-D**: the latest inflow is often much smaller than the attempt (median 10.5% of what the entry account sends into it), which limits how much of a FAN-OUT can be traced. Not changed; for the user to decide before M6/M10.
+
+## M3 Pattern detection + sensitivity — done (7 Dec 2026)
+
+**Built**
+- `analytics/fraudtrace/patterns/detect.py`: FAN_OUT, FAN_IN, CYCLE, SPLIT_MERGE (Stage I Alg. 9.2), RAPID_PASS_THROUGH, each with a one-sentence explanation with numbers. They run on a NetworkX MultiDiGraph of the SOURCE and TRACED edges (D24, D29), in time order (D25), with a 10,000-path cap per search start (`PATTERN_SEARCH_TRUNCATED`). Called by the engine after tracing; amounts are never changed.
+- `analytics/fraudtrace/tracing/sensitivity.py`: all 3 methods with identical parameters, then min–max and the method(s) giving them, per account and for total held.
+- Pattern defaults in `config.py`. Details in D40.
+- CLI: patterns in the summary; `--sensitivity` prints the range table.
+
+**Tests** (`make test`, exit code 0): analytics 183 passed, backend 1, frontend 1.
+- Benchmark: all 16 case files × 3 methods also match `expected_patterns` exactly (FAN_OUT, FAN_IN, CYCLE, SPLIT_MERGE), including B15's FAN_IN at D with 5 senders and no SPLIT_MERGE. No key edited.
+- `test_patterns.py` (21): RAPID_PASS_THROUGH on B01 (A, B flagged; C not; > 24 h not; 80% and window boundaries), fan window boundary and repeated receivers, time-respecting cycles, length ≤ 6, rotation and repeats, SPLIT_MERGE disjointness, direct transfer, hop limit, search cap, traced edges only, determinism; sensitivity on B02, B10, B11, B13.
+- Real data: patterns refer only to traced edges and trace accounts; sensitivity ranges bracket every method; CLI. Heap-vs-scan equivalence and determinism now also cover the patterns (they are part of the JSON).
+- Performance: 198 real traces at most 120 ms each including patterns.
