@@ -89,7 +89,9 @@ Run `make help` for the full list.
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |
-| `make run-analytics` | analytics API on 127.0.0.1:8001 | M4 |
+| `make openapi` | write the analytics API contract to `docs/openapi-analytics.json` | M4 |
+| `make latency` | trace latency p50/p95 over 100 sources → `results/m4_trace_latency.json` | M4 |
+| `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`cp .env.example .env`, then `openssl rand -hex 32`) | M4 |
 | `make train` | train the risk model | M5 |
 | `make seed` | create the simulated demo cases | M6 |
 | `make eval` | run all evaluation experiments into `results/` | M10 |

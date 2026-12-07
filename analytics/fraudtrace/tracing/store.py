@@ -26,7 +26,11 @@ class Event(NamedTuple):
 
 
 class SourceNotFound(ValueError):
-    pass
+    """The source transaction does not exist (API: 404)."""
+
+
+class SelfTransferSource(ValueError):
+    """A self-transfer cannot be a trace source: it moves no money between accounts (API: 422)."""
 
 
 def connect(db_path=config.DUCKDB_PATH) -> duckdb.DuckDBPyConnection:
@@ -52,7 +56,7 @@ class TransactionStore:
         if row is None:
             raise SourceNotFound(f"transaction {tx_id} does not exist")
         if row[5]:
-            raise ValueError(f"transaction {tx_id} is a self-transfer and cannot be a trace source")
+            raise SelfTransferSource(f"transaction {tx_id} is a self-transfer and cannot be a trace source")
         return Event(*row[:5])
 
     def opening_balance(self, account: str, ts_min: int, tx_id: int) -> float:

@@ -84,3 +84,22 @@ Open findings for later milestones are in DECISION_LOG O-C (attempt start as "vi
 - `test_patterns.py` (21): RAPID_PASS_THROUGH on B01 (A, B flagged; C not; > 24 h not; 80% and window boundaries), fan window boundary and repeated receivers, time-respecting cycles, length ≤ 6, rotation and repeats, SPLIT_MERGE disjointness, direct transfer, hop limit, search cap, traced edges only, determinism; sensitivity on B02, B10, B11, B13.
 - Real data: patterns refer only to traced edges and trace accounts; sensitivity ranges bracket every method; CLI. Heap-vs-scan equivalence and determinism now also cover the patterns (they are part of the JSON).
 - Performance: 198 real traces at most 120 ms each including patterns.
+
+## O-D decision (7 Dec 2026, before M4)
+- **D38 revised:** the simulated victim payment now uses a 3-step order within the 120 h before the attempt start: `inflow_ge_first` (latest inflow ≥ the first attempt transfer), else `inflow_largest`, else `fallback_start`. The rule is stored per case and is a stated simulation assumption. HI-Small: 166 / 116 / 88. 03_DATA §7, E2 and D38 updated; O-D closed.
+- FAN-OUT, attempt transactions traced, "latest inflow" → new rule (38 inflow-based attempts): PROPORTIONAL 69/250 → 67/250, SUSPECTED_FIRST 30/250 → 41/250. It helps where a large enough inflow exists (`inflow_ge_first`); for `inflow_largest` attempts the fanned-out money is not visible as an inflow in the data.
+
+## M4 Analytics API — done (7 Dec 2026)
+
+**Built** (`analytics/fraudtrace/api/`)
+- FastAPI app factory `main.py`; `routes.py` with `GET /health`, `GET /transactions/search`, `GET /transactions/{tx_id}`, `GET /accounts/{account_key}/summary`, `POST /trace`, `POST /trace/sensitivity`. `/risk/explain` is M5; `/message/analyze` is O1.
+- `security.py`: `X-Internal-Key` on every route, constant-time comparison; refuses to start with a missing, placeholder or short key. `errors.py`: the backend's error shape. `queries.py`: explicit column lists, never the label. `schemas.py`: bounds of 02 §7, unknown fields rejected.
+- `make run-analytics` (uvicorn, 127.0.0.1:8001, key from `.env`), `make openapi` → `docs/openapi-analytics.json`, `make latency` → `results/m4_trace_latency.json`. Details in D41.
+- Live check with a real uvicorn server: 401 without the key, 200 with it, a 38-account trace in 165 ms over HTTP.
+
+**Tests** (`make test`, exit code 0): analytics 220 passed (36 new API tests), backend 1, frontend 1.
+- Internal key on every endpoint (missing, wrong, one character short, other header → 401); placeholder keys refused; no docs pages.
+- Label leak: every key of every response (benchmark, real transactions labelled laundering, errors) and the OpenAPI components; a test fails if an endpoint is added without being covered.
+- `/trace` = engine result exactly; determinism; bounds and unknown fields (422); unknown source (404); self-transfer source (422); search and paging; account summary vs edge tables; OpenAPI file up to date.
+
+**Latency** (MacBook Air M4, 16 GB; 100 sources, default parameters, patterns included): trace p50 7.8 ms, **p95 28.4 ms**, max 39.9 ms (NFR1: p95 ≤ 5 s). Sensitivity (3 traces) p50 20.6 ms, p95 61.9 ms.

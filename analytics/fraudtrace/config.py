@@ -60,3 +60,16 @@ PATTERN_SPLIT_MIN_BRANCHES = 2          # SPLIT_MERGE: >= 2 node-disjoint routes
 PATTERN_PATH_CAP = 10_000               # max paths explored per start (else PATTERN_SEARCH_TRUNCATED)
 PATTERN_RAPID_WINDOW_MIN = 24 * 60      # RAPID_PASS_THROUGH: look at [t1, t1 + 24 h] (inclusive) ...
 PATTERN_RAPID_SHARE = 0.8               # ... and flag if sent >= 80% of received (D26)
+
+# --- Analytics API (02_ARCHITECTURE §4 and §7, milestone M4) -------------------------
+API_HOST = "127.0.0.1"                  # never reachable from other machines
+API_PORT = 8001
+API_KEY_HEADER = "X-Internal-Key"
+API_KEY_ENV = "ANALYTICS_INTERNAL_KEY"  # shared secret with Spring Boot, from .env
+API_KEY_MIN_LENGTH = 16                 # refuse to start with a short or placeholder key
+# User-facing parameter bounds (D31): checked here and in the backend, not in the engine.
+API_WINDOW_HOURS_RANGE = (1, 720)
+API_HOP_LIMIT_RANGE = (1, 10)
+API_MAX_ACCOUNTS_RANGE = (10, 1000)
+API_SEARCH_LIMIT_MAX = 200
+API_SEARCH_LIMIT_DEFAULT = 50

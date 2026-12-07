@@ -41,7 +41,7 @@ endef
 
 .PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend benchmark-keys \
-        data verify-data trace train seed eval run-analytics run-backend run-frontend
+        data verify-data trace openapi latency train seed eval run-analytics run-backend run-frontend
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -108,8 +108,15 @@ seed: ## Create the simulated demo cases (M6)
 eval: ## Run all evaluation experiments into results/ (M10)
 	$(call not_yet,M10)
 
-run-analytics: ## Analytics API (FastAPI) on 127.0.0.1:8001 (M4)
-	$(call not_yet,M4)
+openapi: ## Write the analytics API contract to docs/openapi-analytics.json (M4)
+	cd $(ROOT) && $(PY) -m fraudtrace.api.export_openapi
+
+latency: ## Trace latency p50/p95 over 100 sources through the API -> results/ (M4)
+	cd $(ROOT) && $(PY) -m fraudtrace.api.latency
+
+run-analytics: ## Analytics API (FastAPI) on 127.0.0.1:8001, key from .env (M4)
+	cd $(ROOT) && $(VENV)/bin/uvicorn --factory fraudtrace.api.main:create_app --host 127.0.0.1 --port 8001 \
+	    $(if $(wildcard $(ROOT)/.env),--env-file $(ROOT)/.env)
 
 # --- Run ------------------------------------------------------------------------
 run-backend: ## Spring Boot on port 8080

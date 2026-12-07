@@ -1,0 +1,1596 @@
+{
+  "components": {
+    "schemas": {
+      "AccountSensitivity": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "held": {
+            "$ref": "#/components/schemas/MethodRange"
+          },
+          "traced_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Traced By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "account",
+          "traced_by",
+          "held"
+        ],
+        "title": "AccountSensitivity",
+        "type": "object"
+      },
+      "AccountSummary": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "account_key": {
+            "title": "Account Key",
+            "type": "string"
+          },
+          "bank": {
+            "title": "Bank",
+            "type": "string"
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name"
+          },
+          "entity_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Name"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "in_count": {
+            "title": "In Count",
+            "type": "integer"
+          },
+          "in_usd": {
+            "title": "In Usd",
+            "type": "number"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "out_count": {
+            "title": "Out Count",
+            "type": "integer"
+          },
+          "out_usd": {
+            "title": "Out Usd",
+            "type": "number"
+          },
+          "self_transfer_count": {
+            "title": "Self Transfer Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_key",
+          "bank",
+          "account",
+          "in_count",
+          "in_usd",
+          "out_count",
+          "out_usd",
+          "self_transfer_count"
+        ],
+        "title": "AccountSummary",
+        "type": "object"
+      },
+      "ApiError": {
+        "description": "The one error shape, shared with the backend (02 \u00a75).",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "status",
+          "error",
+          "message",
+          "path"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
+      "CompletenessCheck": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "CompletenessCheck",
+        "type": "object"
+      },
+      "EdgeStatus": {
+        "enum": [
+          "SOURCE",
+          "TRACED",
+          "EXIT_RETURNED_TO_VICTIM",
+          "EXIT_HOP_LIMIT",
+          "EXIT_BELOW_THRESHOLD",
+          "EXIT_SIZE_CAP"
+        ],
+        "title": "EdgeStatus",
+        "type": "string"
+      },
+      "EvidenceCompleteness": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CompletenessCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checks",
+          "score"
+        ],
+        "title": "EvidenceCompleteness",
+        "type": "object"
+      },
+      "ExitEdge": {
+        "properties": {
+          "attributed_usd": {
+            "title": "Attributed Usd",
+            "type": "number"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "hop": {
+            "title": "Hop",
+            "type": "integer"
+          },
+          "observed_usd": {
+            "title": "Observed Usd",
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EdgeStatus"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tx_id",
+          "from",
+          "to",
+          "ts",
+          "hop",
+          "observed_usd",
+          "attributed_usd",
+          "status"
+        ],
+        "title": "ExitEdge",
+        "type": "object"
+      },
+      "Flag": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "tx_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Flag",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "pipeline_version": {
+            "title": "Pipeline Version",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "data_version",
+          "engine_version",
+          "pipeline_version"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Method": {
+        "enum": [
+          "PROPORTIONAL",
+          "FIFO",
+          "SUSPECTED_FIRST"
+        ],
+        "title": "Method",
+        "type": "string"
+      },
+      "MethodRange": {
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "max_methods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Max Methods",
+            "type": "array"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "min_methods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Min Methods",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values",
+          "min",
+          "max",
+          "min_methods",
+          "max_methods"
+        ],
+        "title": "MethodRange",
+        "type": "object"
+      },
+      "Node": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank"
+          },
+          "entity_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Name"
+          },
+          "first_activated_ts": {
+            "title": "First Activated Ts",
+            "type": "string"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "held_attributed_usd": {
+            "title": "Held Attributed Usd",
+            "type": "number"
+          },
+          "hop": {
+            "title": "Hop",
+            "type": "integer"
+          },
+          "opening_balance_usd": {
+            "title": "Opening Balance Usd",
+            "type": "number"
+          },
+          "received_attributed_usd": {
+            "title": "Received Attributed Usd",
+            "type": "number"
+          },
+          "sent_attributed_usd": {
+            "title": "Sent Attributed Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "account",
+          "hop",
+          "opening_balance_usd",
+          "received_attributed_usd",
+          "sent_attributed_usd",
+          "held_attributed_usd",
+          "first_activated_ts"
+        ],
+        "title": "Node",
+        "type": "object"
+      },
+      "OpeningBalanceMode": {
+        "enum": [
+          "ESTIMATED",
+          "ZERO"
+        ],
+        "title": "OpeningBalanceMode",
+        "type": "string"
+      },
+      "OriginalAmounts": {
+        "properties": {
+          "amount_paid": {
+            "title": "Amount Paid",
+            "type": "number"
+          },
+          "amount_received": {
+            "title": "Amount Received",
+            "type": "number"
+          },
+          "payment_currency": {
+            "title": "Payment Currency",
+            "type": "string"
+          },
+          "receiving_currency": {
+            "title": "Receiving Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount_paid",
+          "payment_currency",
+          "amount_received",
+          "receiving_currency"
+        ],
+        "title": "OriginalAmounts",
+        "type": "object"
+      },
+      "Pattern": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "details": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Details",
+            "type": "object"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "tx_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tx Ids",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "accounts",
+          "tx_ids",
+          "explanation"
+        ],
+        "title": "Pattern",
+        "type": "object"
+      },
+      "SensitivityRanges": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountSensitivity"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "total_held": {
+            "$ref": "#/components/schemas/MethodRange"
+          }
+        },
+        "required": [
+          "total_held",
+          "accounts"
+        ],
+        "title": "SensitivityRanges",
+        "type": "object"
+      },
+      "SensitivityRequest": {
+        "additionalProperties": false,
+        "description": "TraceParams without `method`, with the user-facing bounds (02 \u00a77, D31).\nUnknown fields are rejected, so a typo never silently falls back to a default.",
+        "properties": {
+          "hop_limit": {
+            "default": 6,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Hop Limit",
+            "type": "integer"
+          },
+          "max_accounts": {
+            "default": 300,
+            "maximum": 1000.0,
+            "minimum": 10.0,
+            "title": "Max Accounts",
+            "type": "integer"
+          },
+          "min_follow_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Follow Usd"
+          },
+          "opening_balance_mode": {
+            "$ref": "#/components/schemas/OpeningBalanceMode",
+            "default": "ESTIMATED"
+          },
+          "source_tx_id": {
+            "minimum": 1.0,
+            "title": "Source Tx Id",
+            "type": "integer"
+          },
+          "window_hours": {
+            "default": 120,
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Window Hours",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source_tx_id"
+        ],
+        "title": "SensitivityRequest",
+        "type": "object"
+      },
+      "SensitivityResult": {
+        "properties": {
+          "fifo": {
+            "$ref": "#/components/schemas/TraceResult"
+          },
+          "proportional": {
+            "$ref": "#/components/schemas/TraceResult"
+          },
+          "ranges": {
+            "$ref": "#/components/schemas/SensitivityRanges"
+          },
+          "suspected_first": {
+            "$ref": "#/components/schemas/TraceResult"
+          }
+        },
+        "required": [
+          "proportional",
+          "fifo",
+          "suspected_first",
+          "ranges"
+        ],
+        "title": "SensitivityResult",
+        "type": "object"
+      },
+      "SourceTx": {
+        "properties": {
+          "amount_usd": {
+            "title": "Amount Usd",
+            "type": "number"
+          },
+          "from_account": {
+            "title": "From Account",
+            "type": "string"
+          },
+          "to_account": {
+            "title": "To Account",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tx_id",
+          "from_account",
+          "to_account",
+          "ts",
+          "amount_usd"
+        ],
+        "title": "SourceTx",
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          },
+          "conservation_check": {
+            "title": "Conservation Check",
+            "type": "string"
+          },
+          "edges": {
+            "title": "Edges",
+            "type": "integer"
+          },
+          "exited_below_threshold_usd": {
+            "title": "Exited Below Threshold Usd",
+            "type": "number"
+          },
+          "exited_hop_limit_usd": {
+            "title": "Exited Hop Limit Usd",
+            "type": "number"
+          },
+          "exited_size_cap_usd": {
+            "title": "Exited Size Cap Usd",
+            "type": "number"
+          },
+          "held_in_traced_accounts_usd": {
+            "title": "Held In Traced Accounts Usd",
+            "type": "number"
+          },
+          "max_hop_reached": {
+            "title": "Max Hop Reached",
+            "type": "integer"
+          },
+          "returned_to_victim_usd": {
+            "title": "Returned To Victim Usd",
+            "type": "number"
+          },
+          "runtime_ms": {
+            "title": "Runtime Ms",
+            "type": "integer"
+          },
+          "source_amount_usd": {
+            "title": "Source Amount Usd",
+            "type": "number"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source_amount_usd",
+          "held_in_traced_accounts_usd",
+          "returned_to_victim_usd",
+          "exited_hop_limit_usd",
+          "exited_below_threshold_usd",
+          "exited_size_cap_usd",
+          "conservation_check",
+          "accounts",
+          "edges",
+          "max_hop_reached",
+          "truncated",
+          "runtime_ms"
+        ],
+        "title": "Summary",
+        "type": "object"
+      },
+      "TraceEdge": {
+        "properties": {
+          "attributed_usd": {
+            "title": "Attributed Usd",
+            "type": "number"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "hop": {
+            "title": "Hop",
+            "type": "integer"
+          },
+          "observed_usd": {
+            "title": "Observed Usd",
+            "type": "number"
+          },
+          "original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalAmounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Format"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EdgeStatus"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          },
+          "unattributed_usd": {
+            "title": "Unattributed Usd",
+            "type": "number"
+          },
+          "unresolved_usd": {
+            "title": "Unresolved Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tx_id",
+          "from",
+          "to",
+          "ts",
+          "hop",
+          "observed_usd",
+          "attributed_usd",
+          "unattributed_usd",
+          "unresolved_usd",
+          "status"
+        ],
+        "title": "TraceEdge",
+        "type": "object"
+      },
+      "TraceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "hop_limit": {
+            "default": 6,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Hop Limit",
+            "type": "integer"
+          },
+          "max_accounts": {
+            "default": 300,
+            "maximum": 1000.0,
+            "minimum": 10.0,
+            "title": "Max Accounts",
+            "type": "integer"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method",
+            "default": "PROPORTIONAL"
+          },
+          "min_follow_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Follow Usd"
+          },
+          "opening_balance_mode": {
+            "$ref": "#/components/schemas/OpeningBalanceMode",
+            "default": "ESTIMATED"
+          },
+          "source_tx_id": {
+            "minimum": 1.0,
+            "title": "Source Tx Id",
+            "type": "integer"
+          },
+          "window_hours": {
+            "default": 120,
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Window Hours",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source_tx_id"
+        ],
+        "title": "TraceRequest",
+        "type": "object"
+      },
+      "TraceResult": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/TraceEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "evidence_completeness": {
+            "$ref": "#/components/schemas/EvidenceCompleteness"
+          },
+          "exit_edges": {
+            "items": {
+              "$ref": "#/components/schemas/ExitEdge"
+            },
+            "title": "Exit Edges",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "patterns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Pattern"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceTx"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary"
+          }
+        },
+        "required": [
+          "engine_version",
+          "data_version",
+          "params",
+          "source",
+          "nodes",
+          "edges",
+          "exit_edges",
+          "summary",
+          "flags",
+          "assumptions",
+          "evidence_completeness"
+        ],
+        "title": "TraceResult",
+        "type": "object"
+      },
+      "TransactionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "TransactionPage",
+        "type": "object"
+      },
+      "TransactionRecord": {
+        "description": "FR7: all original fields except the ground-truth label, plus the USD amount.",
+        "properties": {
+          "amount_paid": {
+            "title": "Amount Paid",
+            "type": "number"
+          },
+          "amount_received": {
+            "title": "Amount Received",
+            "type": "number"
+          },
+          "amount_usd": {
+            "title": "Amount Usd",
+            "type": "number"
+          },
+          "from_account": {
+            "title": "From Account",
+            "type": "string"
+          },
+          "from_bank": {
+            "title": "From Bank",
+            "type": "string"
+          },
+          "from_key": {
+            "title": "From Key",
+            "type": "string"
+          },
+          "is_self_transfer": {
+            "title": "Is Self Transfer",
+            "type": "boolean"
+          },
+          "payment_currency": {
+            "title": "Payment Currency",
+            "type": "string"
+          },
+          "payment_format": {
+            "title": "Payment Format",
+            "type": "string"
+          },
+          "receiving_currency": {
+            "title": "Receiving Currency",
+            "type": "string"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Score"
+          },
+          "risk_score_status": {
+            "default": "NOT_AVAILABLE",
+            "title": "Risk Score Status",
+            "type": "string"
+          },
+          "to_account": {
+            "title": "To Account",
+            "type": "string"
+          },
+          "to_bank": {
+            "title": "To Bank",
+            "type": "string"
+          },
+          "to_key": {
+            "title": "To Key",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tx_id",
+          "ts",
+          "from_bank",
+          "from_account",
+          "from_key",
+          "to_bank",
+          "to_account",
+          "to_key",
+          "amount_paid",
+          "payment_currency",
+          "amount_received",
+          "receiving_currency",
+          "payment_format",
+          "amount_usd",
+          "is_self_transfer"
+        ],
+        "title": "TransactionRecord",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Shared secret between Spring Boot and the analytics service.",
+        "in": "header",
+        "name": "X-Internal-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Internal analytics service of FraudTrace: transaction lookup, tracing, patterns and\nsensitivity. Called only by the Spring Boot backend, with the `X-Internal-Key` header.\nResponses never contain ground-truth labels. Patterns are leads, not proof.",
+    "title": "FraudTrace analytics API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/accounts/{account_key}/summary": {
+      "get": {
+        "operationId": "get_account_summary_accounts__account_key__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_key",
+            "required": true,
+            "schema": {
+              "title": "Account Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Account Summary",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Health",
+        "tags": [
+          "service"
+        ]
+      }
+    },
+    "/trace": {
+      "post": {
+        "operationId": "run_trace_trace_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Run Trace",
+        "tags": [
+          "tracing"
+        ]
+      }
+    },
+    "/trace/sensitivity": {
+      "post": {
+        "operationId": "run_sensitivity_trace_sensitivity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensitivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitivityResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Run Sensitivity",
+        "tags": [
+          "tracing"
+        ]
+      }
+    },
+    "/transactions/search": {
+      "get": {
+        "operationId": "search_transactions_transactions_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bank",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account"
+            }
+          },
+          {
+            "description": "inclusive, e.g. 2022-09-03T10:00",
+            "in": "query",
+            "name": "from_ts",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "inclusive, e.g. 2022-09-03T10:00",
+              "title": "From Ts"
+            }
+          },
+          {
+            "description": "inclusive",
+            "in": "query",
+            "name": "to_ts",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "inclusive",
+              "title": "To Ts"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_usd",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Usd"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_usd",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Usd"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Search Transactions",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/transactions/{tx_id}": {
+      "get": {
+        "operationId": "get_transaction_transactions__tx_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tx_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Tx Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Transaction",
+        "tags": [
+          "transactions"
+        ]
+      }
+    }
+  }
+}

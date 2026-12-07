@@ -29,3 +29,6 @@ include = ["fraudtrace*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Starlette's TestClient warns that it will move from httpx to httpx2. Harmless for our pinned
+# versions; revisit when upgrading FastAPI/Starlette.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

@@ -130,6 +130,8 @@ Seed (Flyway V2 or a `CommandLineRunner` in the dev profile): `admin` (ADMIN) an
 | `POST /risk/explain` | `{tx_ids:[...]}` (max 500) → per tx: score, base_value, top_reasons[3], shap_values |
 | `POST /message/analyze` | (optional O1) `{text}` → `{score, label, cues[], checker_version}` |
 
+Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported to `docs/openapi-analytics.json` (`make openapi`; a test keeps it in sync). Every endpoint requires `X-Internal-Key` (401 otherwise); the service refuses to start without a proper key. Errors use the backend's shape `{timestamp, status, error, message, path}`: 401 bad key, 404 unknown transaction/account, 422 invalid parameters (bounds of §7, unknown fields, a self-transfer as trace source). `risk_score` is `null` with `risk_score_status = "NOT_AVAILABLE"` until M5; `model_version` is `null`. `/risk/explain` (M5) and `/message/analyze` (O1) are not implemented yet.
+
 ## 5. Backend public API (Spring Boot, prefix `/api`, JWT required except login)
 | Method & path | Role | Notes |
 |---|---|---|
@@ -151,7 +153,7 @@ Seed (Flyway V2 or a `CommandLineRunner` in the dev profile): `admin` (ADMIN) an
 | `POST /cases/{id}/reports` | any | `{traceRunId}` → generates PDF; `GET /reports/{id}/download` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/{id}` | ADMIN | |
 | `GET /admin/audit?user=&action=&from=&to=&page=` | ADMIN | |
-Errors use one JSON shape: `{timestamp, status, error, message, path}`. Access denied → 403 + audit `ACCESS_DENIED` (report TC1).
+Errors use one JSON shape: `{timestamp, status, error, message, path}` (the analytics API uses the same shape). Access denied → 403 + audit `ACCESS_DENIED` (report TC1).
 
 ## 6. TraceParams and TraceResult (shared contract; generate TS and Java types from it)
 ```jsonc
