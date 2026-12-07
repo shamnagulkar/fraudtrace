@@ -1,0 +1,232 @@
+{
+  "id": "B05",
+  "name": "Cycle A->B->C->A then out (report TC12)",
+  "tests": "terminates, CYCLE reported, nothing double-counted",
+  "transactions": [
+    {
+      "id": "t0",
+      "from": "V",
+      "to": "A",
+      "amount": 1000,
+      "ts": 2880
+    },
+    {
+      "id": "t1",
+      "from": "A",
+      "to": "B",
+      "amount": 1000,
+      "ts": 2940
+    },
+    {
+      "id": "t2",
+      "from": "B",
+      "to": "C",
+      "amount": 1000,
+      "ts": 3000
+    },
+    {
+      "id": "t3",
+      "from": "C",
+      "to": "A",
+      "amount": 1000,
+      "ts": 3060
+    },
+    {
+      "id": "t4",
+      "from": "A",
+      "to": "D",
+      "amount": 1000,
+      "ts": 3120
+    }
+  ],
+  "source_tx_id": "t0",
+  "expected_patterns": [
+    {
+      "type": "CYCLE",
+      "accounts": [
+        "A",
+        "B",
+        "C"
+      ],
+      "tx_ids": [
+        "t1",
+        "t2",
+        "t3"
+      ]
+    }
+  ],
+  "expected": {
+    "proportional": {
+      "held_at_window_end": {
+        "D": 1000.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 3
+        },
+        {
+          "tx": "t3",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 4
+        },
+        {
+          "tx": "t4",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    },
+    "fifo": {
+      "held_at_window_end": {
+        "D": 1000.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 3
+        },
+        {
+          "tx": "t3",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 4
+        },
+        {
+          "tx": "t4",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    },
+    "suspected_first": {
+      "held_at_window_end": {
+        "D": 1000.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 3
+        },
+        {
+          "tx": "t3",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 4
+        },
+        {
+          "tx": "t4",
+          "observed": 1000,
+          "attributed": 1000.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    }
+  },
+  "params": {},
+  "pattern_types_checked": [
+    "FAN_OUT",
+    "FAN_IN",
+    "CYCLE",
+    "SPLIT_MERGE"
+  ],
+  "pattern_note": "expected_patterns lists ALL patterns of the checked types (exact match). RAPID_PASS_THROUGH is tested separately in test_patterns.py.",
+  "expected_flags": [],
+  "note": "Amounts are USD. ts = minutes since dataset start. Expected values computed by the reference semantics in docs/04_ALGORITHMS.md."
+}

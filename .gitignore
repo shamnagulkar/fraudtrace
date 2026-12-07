@@ -1,0 +1,13 @@
+# Raw and processed data are never committed; scripts recreate them (CLAUDE.md rule 10)
+data/
+
+# Secrets (commit .env.example instead)
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store

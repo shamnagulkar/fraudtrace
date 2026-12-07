@@ -1,0 +1,186 @@
+{
+  "id": "B13",
+  "name": "Size cap",
+  "tests": "max_accounts=3: the 4th account cannot be added; trace marked truncated, amount counted as EXIT_SIZE_CAP",
+  "params": {
+    "max_accounts": 3
+  },
+  "transactions": [
+    {
+      "id": "t0",
+      "from": "V",
+      "to": "A",
+      "amount": 1000,
+      "ts": 2880
+    },
+    {
+      "id": "t1",
+      "from": "A",
+      "to": "B",
+      "amount": 500,
+      "ts": 2940
+    },
+    {
+      "id": "t2",
+      "from": "A",
+      "to": "C",
+      "amount": 300,
+      "ts": 3000
+    },
+    {
+      "id": "t3",
+      "from": "A",
+      "to": "E",
+      "amount": 200,
+      "ts": 3060
+    }
+  ],
+  "source_tx_id": "t0",
+  "expected_patterns": [],
+  "expected": {
+    "proportional": {
+      "held_at_window_end": {
+        "B": 500.0,
+        "C": 300.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 200.0
+      },
+      "truncated": true,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 500,
+          "attributed": 500.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 300,
+          "attributed": 300.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t3",
+          "attributed": 200.0,
+          "status": "EXIT_SIZE_CAP"
+        }
+      ]
+    },
+    "fifo": {
+      "held_at_window_end": {
+        "B": 500.0,
+        "C": 300.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 200.0
+      },
+      "truncated": true,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 500,
+          "attributed": 500.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 300,
+          "attributed": 300.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t3",
+          "attributed": 200.0,
+          "status": "EXIT_SIZE_CAP"
+        }
+      ]
+    },
+    "suspected_first": {
+      "held_at_window_end": {
+        "B": 500.0,
+        "C": 300.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 200.0
+      },
+      "truncated": true,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 500,
+          "attributed": 500.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        },
+        {
+          "tx": "t2",
+          "observed": 300,
+          "attributed": 300.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": [
+        {
+          "tx": "t3",
+          "attributed": 200.0,
+          "status": "EXIT_SIZE_CAP"
+        }
+      ]
+    }
+  },
+  "pattern_types_checked": [
+    "FAN_OUT",
+    "FAN_IN",
+    "CYCLE",
+    "SPLIT_MERGE"
+  ],
+  "pattern_note": "expected_patterns lists ALL patterns of the checked types (exact match). RAPID_PASS_THROUGH is tested separately in test_patterns.py.",
+  "expected_flags": [],
+  "note": "Amounts are USD. ts = minutes since dataset start. Expected values computed by the reference semantics in docs/04_ALGORITHMS.md."
+}

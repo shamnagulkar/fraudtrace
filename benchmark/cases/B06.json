@@ -1,0 +1,135 @@
+{
+  "id": "B06",
+  "name": "Time order (report TC9)",
+  "tests": "edge before the reported txn is never traced; it lowers A's estimated opening balance to 0",
+  "transactions": [
+    {
+      "id": "p1",
+      "from": "A",
+      "to": "B",
+      "amount": 1000,
+      "ts": 1440
+    },
+    {
+      "id": "t0",
+      "from": "V",
+      "to": "A",
+      "amount": 1000,
+      "ts": 2880
+    },
+    {
+      "id": "t1",
+      "from": "A",
+      "to": "C",
+      "amount": 600,
+      "ts": 2940
+    }
+  ],
+  "source_tx_id": "t0",
+  "expected_patterns": [],
+  "expected": {
+    "proportional": {
+      "held_at_window_end": {
+        "A": 400.0,
+        "C": 600.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 600,
+          "attributed": 600.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    },
+    "fifo": {
+      "held_at_window_end": {
+        "A": 400,
+        "C": 600.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 600,
+          "attributed": 600.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    },
+    "suspected_first": {
+      "held_at_window_end": {
+        "A": 400,
+        "C": 600.0
+      },
+      "exits": {
+        "hop_limit": 0.0,
+        "below_threshold": 0.0,
+        "size_cap": 0.0
+      },
+      "truncated": false,
+      "trace_edges": [
+        {
+          "tx": "t0",
+          "observed": 1000,
+          "attributed": 1000,
+          "unattributed": 0.0,
+          "unresolved": 0.0,
+          "hop": 1
+        },
+        {
+          "tx": "t1",
+          "observed": 600,
+          "attributed": 600.0,
+          "unattributed": 0.0,
+          "unresolved": 0,
+          "hop": 2
+        }
+      ],
+      "exit_edges": []
+    }
+  },
+  "params": {},
+  "pattern_types_checked": [
+    "FAN_OUT",
+    "FAN_IN",
+    "CYCLE",
+    "SPLIT_MERGE"
+  ],
+  "pattern_note": "expected_patterns lists ALL patterns of the checked types (exact match). RAPID_PASS_THROUGH is tested separately in test_patterns.py.",
+  "expected_flags": [],
+  "note": "Amounts are USD. ts = minutes since dataset start. Expected values computed by the reference semantics in docs/04_ALGORITHMS.md."
+}

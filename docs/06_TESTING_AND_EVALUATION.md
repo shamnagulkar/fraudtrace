@@ -1,0 +1,84 @@
+# 06 — Testing and Evaluation
+
+Two different things:
+- **Tests** prove that the code does what the spec says (pass/fail, in CI or `make test`).
+- **Evaluation** measures how well the approach works on data (numbers for the final report). Report every number honestly, including weak ones.
+
+## 1. Tests
+
+### 1.1 Tracing benchmark (pytest, `analytics/tests/test_benchmark.py`) — gate for milestone M2
+For every `benchmark/cases/*.json` and each method (proportional, fifo, suspected_first):
+- `held_at_window_end`, `exits`, `truncated`, and every trace edge's `attributed / unattributed / unresolved / hop` equal the answer key (abs tol 1e-6).
+- Conservation PASS. Invariants `0 ≤ a* ≤ observed` and `a* + unattributed + u = observed` hold on every edge.
+- `expected_patterns` (types FAN_OUT, FAN_IN, CYCLE, SPLIT_MERGE) match exactly. `expected_flags` are present.
+- The cases use string IDs and minute timestamps. Write a small adapter that loads a case into an in-memory DuckDB with the same schema as production, so that **the production engine code is the code under test**.
+The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you believe an answer key is wrong, **stop and report it**: do not edit the key to make a test pass.
+
+| Case | What it proves | Key expected values |
+|---|---|---|
+| B01 | basic chain | C holds 1000 (all methods) |
+| B02 | report TC11, mixed balance | B receives 10,000 / 5,000 / 15,000 (Prop / FIFO / SF) |
+| B03 | report TC8 split-merge | SPLIT_MERGE A→D, 2 branches; no FAN_OUT |
+| B04 | report TC7 fan-out | FAN_OUT at A (5) |
+| B05 | report TC12 cycle | terminates, CYCLE A-B-C, D holds 1000, no double count |
+| B06 | report TC9 time order | earlier edge ignored; A 400, C 600 |
+| B07a/b | report TC10 window / hop limit | C holds 1000 / EXIT_HOP_LIMIT 1000 |
+| B08 | self-transfer ignored | B holds 1000 |
+| B09 | report TC13 shortfall | edge observed 1500, attributed 1000, unresolved 500; flag |
+| B10 | downstream mixing | Prop B 500 + C 500; FIFO C 1000; SF C 1000 |
+| B11 | dust threshold | Prop: 0.5 EXIT_BELOW_THRESHOLD; SF: C 50 |
+| B12 | fan-out + fan-in + 3-branch split-merge | D holds 3000 |
+| B13 | size cap | EXIT_SIZE_CAP 200, truncated |
+
+### 1.2 Other analytics tests
+- **Data** (`test_data.py`, on the real DuckDB): row counts; pattern join 3,209 matched exactly once; 15 currencies have FX rates; no NULL keys; `amount_usd > 0`; account keys contain the bank.
+- **Heap vs brute-force equivalence**: 20 random real sources (window 24 h) give identical results with the event-heap engine and a full-scan engine.
+- **Determinism** (NFR4): the same trace twice → byte-identical JSON (excluding runtime_ms).
+- **No label leakage** (FR14): the JSON of every investigator endpoint contains no `is_laundering` / attempt fields (assert on keys).
+- **Temporal leakage** (report TC5): for 200 random transactions, recompute features on a copy of the data with all later rows deleted → identical values.
+- **SHAP additivity** (TC14): |Σ shap + base − margin| < 1e-4; every tx_id cited in reasons exists.
+- **RAPID_PASS_THROUGH**: in B01, A and B are flagged; an account holding funds > 24 h is not.
+- **Message** (O1, TC2/TC3): a KYC-threat SMS with a link → high score + cues; a genuine bank OTP/credit alert → low score.
+
+### 1.3 Backend tests (JUnit + Spring Boot Test + Testcontainers-MySQL or H2 in MySQL mode)
+- TC1: an investigator token on an admin endpoint → 403 + ACCESS_DENIED audited; expired/tampered JWT → 401.
+- TC4/TC16: report with no message → "NOT AVAILABLE"; report before a decision → "NOT REVIEWED"; no guilt wording.
+- TC17: open case → run trace → add note → generate report ⇒ exactly 4 matching audit rows with user and time.
+- The analytics client is mocked with WireMock for unit tests. One end-to-end smoke test runs against the real service.
+- TC15: no API exists that links a message to a transaction. Message evidence is attached only to a case, with source = VICTIM_SUPPLIED.
+
+### 1.4 Frontend
+Component tests for the evidence panel and decision form (Vitest + Testing Library). One Playwright smoke test: login → open case → run trace → graph renders → generate report.
+
+## 2. Evaluation experiments (`make eval` → `results/`)
+### E1 Attribution correctness (benchmark)
+13 cases × 3 methods: % exact matches (target 100%), and conservation PASS rate. Include a table of B02/B10/B11 showing how the methods differ: this explains *why* the sensitivity range matters.
+
+### E2 Chain recovery on IBM laundering attempts
+For each of the 370 named attempts: source = earliest transaction of the attempt. **Reachable ground truth** = the attempt's transactions reachable from the source by time-respecting paths using only the attempt's own edges (computed with a separate simple BFS). Skip attempts whose reachable set has < 2 edges (report how many were skipped, by typology).
+Run the default trace (each method). Metrics per attempt, then aggregated **by typology**:
+- **Edge recall** = reachable attempt transactions that appear as TRACED edges ÷ reachable attempt transactions.
+- **Account recall** (the same, for accounts).
+- **Trace size** (accounts, edges) — the investigator's workload.
+- **Laundering share** = TRACED edges labelled laundering ÷ all TRACED edges. Interpret with care: legitimate edges can correctly carry diluted victim money.
+- **Attributed share on attempt edges** = Σ attributed on attempt edges ÷ Σ attributed on all traced edges.
+Also run a **sweep**: window {24, 72, 120, 168 h} × hop limit {3, 6, 10} for PROPORTIONAL → choose and justify the defaults with these numbers (update DECISION_LOG if the defaults change).
+Baseline for comparison: "naive BFS" (follow every outgoing edge, time-respecting, same window and hops, no amounts) → shows how much smaller and more focused the amount-aware trace is.
+
+### E3 Pattern detection
+On the E2 traces: for typologies with an expected pattern (04_ALGORITHMS §3 mapping), detection rate = attempts where the expected pattern is found and involves ≥ 1 attempt account. Also list false leads: patterns found in the negative-control traces (from the 10 normal-transaction cases plus 200 random normal transactions).
+
+### E4 Risk model
+On test days 9–10 Sep: PR-AUC, ROC-AUC, recall and precision at the top 0.5% and 1% of scores, precision@100 per day. Compare the rule baseline vs LogReg vs XGBoost-B (no payment format) vs XGBoost-A (with). Report the A–B gap as evidence of the ACH artefact. Show global SHAP importance (bar plot) + 3 example explanations.
+
+### E5 Performance
+On the team laptop (state its RAM/CPU): trace latency p50/p95 over 100 sources with default parameters; sensitivity (3 methods) latency; `/risk/explain` for 100 edges; report generation time; DuckDB build time and file size.
+
+### E6 Message checker (optional)
+Precision, recall, F1, PR-AUC on the UCI test split. Confusion examples: genuine bank alerts flagged.
+
+### E7 Usability (optional O3)
+5–8 classmates do 3 tasks (find where most funds ended; identify a split-merge; produce a report). Measure task success, time, and SUS score.
+
+## 3. Results reporting rules
+Every table states: dataset version, parameters, method, and number of items. No cherry-picking. Synthetic-data caveat in every caption.
