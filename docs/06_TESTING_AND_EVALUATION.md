@@ -37,7 +37,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 
 ### 1.2 Other analytics tests
 - **Data** (`test_data.py`, on the real DuckDB): row counts; pattern join 3,209 matched exactly once; 15 currencies have FX rates; no NULL keys; `amount_usd > 0`; account keys contain the bank.
-- **Heap vs brute-force equivalence**: 20 random real sources (window 24 h) give identical results with the event-heap engine and a full-scan engine.
+- **Heap vs brute-force equivalence**: 20 random real sources (window 24 h, all 3 methods) give identical results with the event-heap engine and a full-scan engine. Sources are drawn from three groups so that the traces actually spread (D37), plus 2 attempt starts with the default 120 h window.
 - **Determinism** (NFR4): the same trace twice → byte-identical JSON (excluding runtime_ms).
 - **No label leakage** (FR14): the JSON of every investigator endpoint contains no `is_laundering` / attempt fields (assert on keys).
 - **Temporal leakage** (report TC5): for 200 random transactions, recompute features on a copy of the data with all later rows deleted → identical values.

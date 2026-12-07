@@ -31,3 +31,21 @@ USD = "US Dollar"
 
 # Bump when the pipeline's output changes; it is part of data_version (D23).
 PIPELINE_VERSION = "1.0.0"
+
+# --- Tracing engine (04_ALGORITHMS §2, D8) -------------------------------------------
+ENGINE_VERSION = "1.0.0"
+TRACE_METHOD = "PROPORTIONAL"            # PROPORTIONAL | FIFO | SUSPECTED_FIRST
+TRACE_WINDOW_HOURS = 120                 # 5 days: 90% of IBM attempts finish within ~4.6 days
+TRACE_HOP_LIMIT = 6                      # the reported transaction is hop 1
+TRACE_MIN_FOLLOW_USD = None              # None -> max(floor, fraction x source amount), below
+TRACE_MIN_FOLLOW_FLOOR_USD = 1.0
+TRACE_MIN_FOLLOW_FRACTION = 0.001
+TRACE_MAX_ACCOUNTS = 300                 # reaching it marks the trace "truncated"
+TRACE_OPENING_BALANCE_MODE = "ESTIMATED" # ESTIMATED | ZERO
+HIGH_ACTIVITY_TX_COUNT = 200             # more transactions than this in the window -> HIGH_ACTIVITY_ACCOUNT
+
+# Numerical tolerances. The first two are the same values the reference tracer uses, so the
+# production engine makes exactly the same "is this zero?" decisions.
+AMOUNT_EPS = 1e-12        # an amount at or below this is treated as zero
+LOT_DUST_EPS = 1e-9       # a lot at or below this is removed from a ledger after a withdrawal
+CONSERVATION_REL_TOL = 1e-6   # conservation must hold within 1e-6 x source amount (D27)

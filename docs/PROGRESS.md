@@ -39,3 +39,29 @@ One short entry per milestone (docs/07_ROADMAP.md): what was built, test results
 **Tests** (`make test`, exit code 0)
 - analytics: 43 passed. Pipeline tests on tiny hand-made raw files (row order, leading zeros, duplicates, self-transfers, chained FX rate, out-of-order STACK block, a pattern row matching two duplicates, malformed pattern files, missing raw files) + tests on the real database (row counts, pattern join exactly once, 15 FX rates, no NULL keys, amount_usd > 0, keys contain the bank, attempt starts on real out-of-order blocks).
 - backend: 1 passed. frontend: 1 passed.
+
+## M2 Tracing engine — done (7 Dec 2026)
+
+**Built** (`analytics/fraudtrace/tracing/`)
+- `engine.py`: the 04 §2.4 event rules (activate, withdraw, route, credit), one short method each. Statuses: SOURCE, TRACED, EXIT_RETURNED_TO_VICTIM, EXIT_HOP_LIMIT, EXIT_BELOW_THRESHOLD, EXIT_SIZE_CAP.
+- `allocation.py` (PROPORTIONAL / FIFO / SUSPECTED_FIRST ledgers), `events.py` (event heap: an account's events are loaded only when it activates), `store.py` (all DuckDB access, read-only, 4 GB cap), `models.py` (TraceParams / TraceResult, pydantic), `timefmt.py`, `cli.py`.
+- `make trace TX=<id> [ARGS=...]` prints a summary; `--json` writes the full TraceResult.
+- `data/ingest.py` refactored so the benchmark adapter builds its in-memory DB with the same DDL and edge tables as production.
+- Defaults in `config.py` (window 120 h, hop limit 6, threshold max(1 USD, 0.1% a0), 300 accounts, ESTIMATED openings). Details in D37.
+
+**Tests** (`make test`, exit code 0): analytics 153 passed, backend 1, frontend 1.
+- Benchmark: all 16 case files (B01–B15, incl. B07a/b) × 3 methods reproduce the answer keys with the **production engine** (tolerance 1e-6): held amounts, exit buckets, truncated, every trace edge and exit edge, expected flags. No key was edited, none disagreed.
+- Invariants on every trace: conservation, per-edge a* + unattributed + unresolved = observed, exit buckets = sum of exit edges, attributed out ≤ suspected in (D32), victim never a node.
+- Heap vs brute-force full scan: identical JSON on 20 real sources × 3 methods (24 h), plus 2 attempt starts at 120 h. Determinism: byte-identical JSON on a repeat trace. Allocation unit tests, ZERO opening mode, no ground truth in results, bad sources rejected, CLI.
+
+**Sanity check** (CLI on 5 attempt starts, default parameters, PROPORTIONAL; not the evaluation)
+
+| Typology (attempt) | tx | Accounts | Edges (traced/exit) | Held | Exits | Conservation | Runtime |
+|---|---|---|---|---|---|---|---|
+| CYCLE (2) | 317687 | 7 (hop 6) | 9 / 14 | 97.2% | hop limit 2.7%, threshold 0.1% | PASS | 25 ms |
+| FAN-OUT (1) | 137521 | 6 (hop 4) | 12 / 65 | 99.6% | threshold 0.4% | PASS | 21 ms |
+| GATHER-SCATTER (3) | 318128 | 3 (hop 3) | 4 / 1 | 99.9% | threshold 0.1% | PASS | 11 ms |
+| SCATTER-GATHER (18) | 578843 | 5 (hop 3) | 18 / 28 | 99.4% | threshold 0.6% | PASS | 17 ms |
+| STACK (4) | 343725 | 3 (hop 3) | 13 / 0 | 100.0% | none | PASS | 13 ms |
+
+Open findings for later milestones are in DECISION_LOG O-C (attempt start as "victim payment" fits FAN-OUT badly; early-September traces nearly always show UNEXPLAINED_SHORTFALL).

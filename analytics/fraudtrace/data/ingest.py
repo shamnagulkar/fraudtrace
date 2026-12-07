@@ -42,6 +42,37 @@ ACCOUNT_COLUMNS = {"Bank Name": "bank_name", "Bank ID": "bank_id", "Account Numb
                    "Entity ID": "entity_id", "Entity Name": "entity_name"}
 
 
+# Table definitions shared with the benchmark tests, which build a tiny in-memory database with
+# exactly the production schema (06_TESTING §1.1).
+TRANSACTIONS_DDL = """
+    CREATE TABLE transactions (
+        tx_id BIGINT PRIMARY KEY, ts TIMESTAMP NOT NULL, ts_min INTEGER NOT NULL,
+        from_bank VARCHAR NOT NULL, from_account VARCHAR NOT NULL, from_key VARCHAR NOT NULL,
+        to_bank VARCHAR NOT NULL, to_account VARCHAR NOT NULL, to_key VARCHAR NOT NULL,
+        amount_paid DOUBLE NOT NULL, payment_currency VARCHAR NOT NULL,
+        amount_received DOUBLE NOT NULL, receiving_currency VARCHAR NOT NULL,
+        payment_format VARCHAR NOT NULL, amount_usd DOUBLE NOT NULL, is_self BOOLEAN NOT NULL,
+        is_laundering TINYINT NOT NULL)   -- GROUND TRUTH: never returned by investigator APIs"""
+ACCOUNTS_DDL = """
+    CREATE TABLE accounts (account_key VARCHAR PRIMARY KEY, bank VARCHAR NOT NULL, account VARCHAR NOT NULL,
+                           bank_name VARCHAR, entity_id VARCHAR, entity_name VARCHAR)"""
+
+
+def build_edge_tables(con) -> None:
+    """out_edges / in_edges: non-self transactions sorted by (acct, ts_min, tx_id), indexed on acct.
+
+    "All transactions of account X after time t" is then a fast lookup. Self-transfers are left
+    out because the tracer ignores them (R7).
+    """
+    for name, acct, other in (("out_edges", "from_key", "to_key"), ("in_edges", "to_key", "from_key")):
+        con.execute(f"""
+            CREATE TABLE {name} AS
+            SELECT tx_id, {acct} AS acct, {other} AS other, ts_min, amount_usd
+            FROM transactions WHERE NOT is_self
+            ORDER BY acct, ts_min, tx_id""")
+        con.execute(f"CREATE INDEX {name}_acct_idx ON {name}(acct)")
+
+
 def log(msg: str) -> None:
     print(f"[{dt.datetime.now():%H:%M:%S}] {msg}", flush=True)
 
@@ -140,15 +171,7 @@ def build(raw_dir: Path, db_path: Path, memory_limit=config.DUCKDB_BUILD_MEMORY_
 
     # 4. Final transactions table, physically sorted by tx_id.
     log("4/8 writing transactions")
-    con.execute("""
-        CREATE TABLE transactions (
-            tx_id BIGINT PRIMARY KEY, ts TIMESTAMP NOT NULL, ts_min INTEGER NOT NULL,
-            from_bank VARCHAR NOT NULL, from_account VARCHAR NOT NULL, from_key VARCHAR NOT NULL,
-            to_bank VARCHAR NOT NULL, to_account VARCHAR NOT NULL, to_key VARCHAR NOT NULL,
-            amount_paid DOUBLE NOT NULL, payment_currency VARCHAR NOT NULL,
-            amount_received DOUBLE NOT NULL, receiving_currency VARCHAR NOT NULL,
-            payment_format VARCHAR NOT NULL, amount_usd DOUBLE NOT NULL, is_self BOOLEAN NOT NULL,
-            is_laundering TINYINT NOT NULL)   -- GROUND TRUTH: never returned by investigator APIs""")
+    con.execute(TRANSACTIONS_DDL)
     con.execute(f"""
         INSERT INTO transactions
         SELECT t.tx_id, t.ts,
@@ -166,13 +189,7 @@ def build(raw_dir: Path, db_path: Path, memory_limit=config.DUCKDB_BUILD_MEMORY_
     # 5. Edge tables sorted by (acct, ts_min, tx_id): "transactions of account X between t1 and t2"
     #    becomes a fast range lookup. Self-transfers are left out (R7: the tracer ignores them).
     log("5/8 writing out_edges / in_edges")
-    for name, acct, other in (("out_edges", "from_key", "to_key"), ("in_edges", "to_key", "from_key")):
-        con.execute(f"""
-            CREATE TABLE {name} AS
-            SELECT tx_id, {acct} AS acct, {other} AS other, ts_min, amount_usd
-            FROM transactions WHERE NOT is_self
-            ORDER BY acct, ts_min, tx_id""")
-        con.execute(f"CREATE INDEX {name}_acct_idx ON {name}(acct)")
+    build_edge_tables(con)
 
     # 6. Accounts that appear in transactions. The accounts file writes bank IDs without
     #    leading zeros ('10' for '010'), so banks are compared with the zeros stripped.
@@ -181,9 +198,7 @@ def build(raw_dir: Path, db_path: Path, memory_limit=config.DUCKDB_BUILD_MEMORY_
     con.execute(f"""
         CREATE TEMP TABLE raw_accounts AS
         SELECT {sel} FROM read_csv({sql_str(paths['accounts'])}, header=true, all_varchar=true)""")
-    con.execute("""
-        CREATE TABLE accounts (account_key VARCHAR PRIMARY KEY, bank VARCHAR NOT NULL, account VARCHAR NOT NULL,
-                               bank_name VARCHAR, entity_id VARCHAR, entity_name VARCHAR)""")
+    con.execute(ACCOUNTS_DDL)
     con.execute("""
         INSERT INTO accounts
         SELECT k.bank || '-' || k.account, k.bank, k.account, a.bank_name, a.entity_id, a.entity_name
