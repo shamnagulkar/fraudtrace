@@ -49,6 +49,7 @@ fraudtrace/
 ```
 
 ## 3. MySQL schema (Flyway V1)
+In `V1__init.sql` every foreign key is a `FOREIGN KEY` constraint (MySQL ignores inline `REFERENCES`; D44). Port 3307 (D44).
 ```sql
 CREATE TABLE users (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -110,8 +111,9 @@ CREATE TABLE reports (
 
 CREATE TABLE audit_log (
   id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NULL, username VARCHAR(50) NULL,
-  action VARCHAR(50) NOT NULL,     -- LOGIN_SUCCESS, LOGIN_FAILURE, ACCESS_DENIED, CASE_CREATE, CASE_VIEW,
-                                   -- TRACE_RUN, NOTE_ADD, MESSAGE_ADD, DECISION_SET, REPORT_GENERATE, USER_CREATE, USER_DISABLE
+  action VARCHAR(50) NOT NULL,     -- LOGIN_SUCCESS, LOGIN_FAILURE, ACCESS_DENIED, CASE_CREATE, CASE_VIEW, CASE_UPDATE,
+                                   -- TRACE_RUN, TRACE_SENSITIVITY, NOTE_ADD, MESSAGE_ADD, DECISION_SET, REPORT_GENERATE,
+                                   -- USER_CREATE, USER_UPDATE, USER_DISABLE, USER_ENABLE (D44)
   entity_type VARCHAR(30) NULL, entity_id VARCHAR(40) NULL, details_json JSON NULL,
   success BOOLEAN NOT NULL, ip VARCHAR(45) NULL, created_at DATETIME(3) NOT NULL,
   INDEX (created_at), INDEX (user_id));
@@ -153,6 +155,7 @@ Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported 
 | `POST /cases/{id}/reports` | any | `{traceRunId}` → generates PDF; `GET /reports/{id}/download` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/{id}` | ADMIN | |
 | `GET /admin/audit?user=&action=&from=&to=&page=` | ADMIN | |
+| `POST /admin/seed-cases` | ADMIN | used only by `make seed`: `{cases:[{sourceTxId, complaintSummary}]}` → simulated cases; skips existing (D44) |
 Errors use one JSON shape: `{timestamp, status, error, message, path}` (the analytics API uses the same shape). Access denied → 403 + audit `ACCESS_DENIED` (report TC1).
 
 ## 6. TraceParams and TraceResult (shared contract; generate TS and Java types from it)

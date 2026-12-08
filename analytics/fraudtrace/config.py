@@ -90,3 +90,18 @@ RISK_LEAKAGE_GUARD_PR_AUC = 0.9                     # test PR-AUC above this -> 
 RISK_EXPLAIN_MAX_TX = 500
 RISK_TOP_REASONS = 3
 RISK_TC6_MIN_PRIOR_TX = 20                          # "established sender" for TC6
+
+# --- Seed cases (M6, 03 §7) -------------------------------------------------------
+# 30 simulated complaints from laundering attempts (D38 victim payment), stratified by typology:
+# more of the typologies 03 §7 prefers, a few of the others; every typology appears.
+SEED_TYPOLOGY_QUOTA = {
+    "FAN-OUT": 5, "SCATTER-GATHER": 5, "GATHER-SCATTER": 4, "STACK": 4, "CYCLE": 4,
+    "FAN-IN": 3, "BIPARTITE": 3, "RANDOM": 2,
+}
+SEED_RULE_PREFERENCE = ["inflow_ge_first", "inflow_largest", "fallback_start"]   # user decision (M6)
+SEED_NEGATIVES = 10                     # negative controls: ordinary, non-laundering payments
+SEED_NEG_AMOUNT_TOLERANCE = 0.20        # a control's USD amount is within ±20% of its paired positive ...
+SEED_NEG_TIME_WINDOW_MIN = 24 * 60      # ... and its time within ±24 h of it
+SEED_RANDOM_SEED = 2026
+SEED_BACKEND_URL = "http://127.0.0.1:8080"
+SEED_ANSWER_KEY = RESULTS_DIR / "seed_answer_key.json"

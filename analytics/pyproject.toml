@@ -32,4 +32,8 @@ include = ["fraudtrace*"]
 testpaths = ["tests"]
 # Starlette's TestClient warns that it will move from httpx to httpx2. Harmless for our pinned
 # versions; revisit when upgrading FastAPI/Starlette.
-filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+    # SHAP 0.51 calls matplotlib colormap methods that matplotlib 3.11 plans to deprecate (not our code)
+    "ignore:The set_(bad|over|under) function will be deprecated:PendingDeprecationWarning",
+]

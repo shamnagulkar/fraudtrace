@@ -11,15 +11,17 @@ Final-year B.Tech project, VPKBIET Baramati (SPPU), 2026–27. The specification
 | Analytics | Python | 3.11.18 | Homebrew `python@3.11` / apt `python3.11` |
 | | DuckDB · FastAPI · uvicorn · pydantic | 2.0.1 · 0.165.2 · 0.55.0 · 2.14.4 | `make setup` (pip, `analytics/requirements.lock`) |
 | | NetworkX · XGBoost · SHAP · scikit-learn | 3.6.1 · 3.2.0 · 0.51.0 · 1.9.1 | 〃 |
-| | NumPy · pandas · pytest · httpx | 2.4.6 · 3.1.2 · 9.2.0 · 0.29.0 | 〃 |
+| | NumPy · pandas · pytest · httpx · matplotlib | 2.4.6 · 3.1.2 · 9.2.0 · 0.29.0 · 3.11.2 | 〃 |
 | Backend | Java (OpenJDK) | 21.0.13 (LTS) | Homebrew `openjdk@21` / apt `openjdk-21-jdk` |
 | | Spring Boot | **3.5.16** (see note below) | Maven, `backend/pom.xml` |
 | | Maven | 3.9.11 | Maven wrapper `backend/mvnw` (downloads itself) |
+| | Spring Security · Hibernate · Flyway · MySQL Connector/J | 6.5.11 · 6.6.53 · 11.7.2 · 9.7.0 | managed by the Spring Boot parent |
+| | JWT (Spring's Nimbus JOSE) · WireMock (tests) | 9.37.4 · 3.13.2 | 〃 · pinned in `backend/pom.xml` |
 | Frontend | Node.js · npm | 26.14.0 (LTS) · 11.21.3 | Homebrew `node` / nvm (`.nvmrc`) |
 | | React · TypeScript · Vite · Vitest | 19.3.1 · 7.0.2 · 8.4.1 · 5.1.2 | `make setup` (npm, `frontend/package-lock.json`) |
 | Database | MySQL | 8.4.13 LTS (macOS) · 8.0.x (Ubuntu 24.04) | Homebrew `mysql@8.4` / apt `mysql-server` |
 
-Libraries for later milestones (Spring Security, Flyway, OpenPDF, Tailwind CSS, Cytoscape.js, …) are added and pinned in the milestone that needs them.
+Libraries for later milestones (OpenPDF, Tailwind CSS, Cytoscape.js, …) are added and pinned in the milestone that needs them.
 
 > **Spring Boot 3.5.16 is past free open-source support** (no more free security fixes). It was chosen to match the Stage I report and for wider tutorial and library compatibility. This is acceptable for a local academic demo that is never deployed publicly (DECISION_LOG D34).
 
@@ -39,7 +41,19 @@ make test       # analytics + backend + frontend tests
 
 The Makefile always uses Homebrew's Python 3.11, Java 21, Node and MySQL 8.4, even if your shell defaults to something else (a conda environment, another JDK in `JAVA_HOME`, an nvm Node). **Do not use conda for this project.** If Anaconda auto-activates `base`, turn it off with `conda config --set auto_activate_base false`.
 
-`mysql@8.4` is not added to `PATH` by Homebrew. MySQL is first needed in M6. To start it then: `brew services start mysql@8.4`.
+`mysql@8.4` is not added to `PATH` by Homebrew. MySQL is needed from M6 (DECISION_LOG D44):
+
+```bash
+# FraudTrace's MySQL listens on port 3307, so it never clashes with another MySQL on 3306.
+# Add these lines under [mysqld] in /opt/homebrew/etc/my.cnf (and a [client] section with port = 3307):
+#   port = 3307
+#   socket = /tmp/mysql-fraudtrace.sock
+#   mysqlx-port = 33070
+#   mysqlx-socket = /tmp/mysqlx-fraudtrace.sock
+brew services start mysql@8.4
+make db-setup     # creates databases fraudtrace + fraudtrace_test and the app user (password from .env)
+```
+If nothing else uses port 3306 on your laptop you may keep 3306 instead: then change the port in `MYSQL_URL` and `MYSQL_TEST_URL` in `.env`. `make db-setup` asks for the MySQL root password only if root has one.
 
 ### Windows: WSL2 with Ubuntu
 
@@ -82,18 +96,19 @@ Run `make help` for the full list.
 |---|---|---|
 | `make setup` | create `.venv`, install all pinned dependencies | M0 |
 | `make doctor` | print the tool versions in use | M0 |
-| `make test` | `test-analytics` (pytest) + `test-backend` (mvn test) + `test-frontend` (npm test) | M0 |
+| `make test` | `test-analytics` (pytest) + `test-backend` (mvn test; needs MySQL; the real-service smoke test runs only while `make run-analytics` is up) + `test-frontend` (npm test) | M0 |
 | `make benchmark-keys` | regenerate `benchmark/cases/*.json` with the reference tracer | M0 |
-| `make run-backend` | Spring Boot on port 8080 | M0 (empty app) |
+| `make db-setup` | create the MySQL databases `fraudtrace`, `fraudtrace_test` and the app user (asks for the root password if root has one) | M6 |
+| `make run-backend` | Spring Boot API on 127.0.0.1:8080 (needs MySQL; reads `.env`); creates users admin/inv1/inv2 on first start | M0, M6 |
 | `make run-frontend` | Vite dev server on port 5173 | M0 (template page) |
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |
-| `make train` | build risk features, train 4 models, score every non-self transaction, write `results/risk_metrics.*` (about 7 min; stop the API first) | M5 |
+| `make train` | build risk features, train 5 models (incl. B2, D43), score every non-self transaction, write `results/risk_metrics.*` (about 7 min; stop the API first) | M5 |
 | `make openapi` | write the analytics API contract to `docs/openapi-analytics.json` | M4 |
 | `make latency` | trace latency p50/p95 over 100 sources → `results/m4_trace_latency.json` | M4 |
 | `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`cp .env.example .env`, then `openssl rand -hex 32`) | M4 |
-| `make seed` | create the simulated demo cases | M6 |
+| `make seed` | create the 40 simulated demo cases (30 from laundering attempts, 10 negative controls); needs `run-analytics` and `run-backend`; answer key only in `results/seed_answer_key.json` | M6 |
 | `make eval` | run all evaluation experiments into `results/` | M10 |
 
 Secrets go in `.env` (copy `.env.example`); `.env` is never committed.

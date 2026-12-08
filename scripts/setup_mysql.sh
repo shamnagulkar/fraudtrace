@@ -15,8 +15,16 @@ APP_PASSWORD="$(env_value MYSQL_PASSWORD)"
 [[ "$APP_USER" =~ ^[A-Za-z0-9_]+$ ]] || { echo "MYSQL_USER in .env must be letters, digits or _"; exit 1; }
 [[ "$APP_PASSWORD" =~ ^[A-Za-z0-9]{16,}$ ]] || { echo "MYSQL_PASSWORD in .env must be >= 16 letters/digits (openssl rand -hex 32)"; exit 1; }
 
+# Host and port from MYSQL_URL (jdbc:mysql://HOST:PORT/fraudtrace); 3307 by default (D44).
+URL="$(env_value MYSQL_URL)"
+HOSTPORT="${URL#jdbc:mysql://}"; HOSTPORT="${HOSTPORT%%/*}"
+HOST="${HOSTPORT%%:*}"; PORT="${HOSTPORT##*:}"
+ROOT_ARGS=(-uroot -h "$HOST" -P "$PORT")
+# A fresh Homebrew MySQL has a passwordless root (local only); otherwise ask for the password.
+if ! "$MYSQL" "${ROOT_ARGS[@]}" -e "SELECT 1" >/dev/null 2>&1; then ROOT_ARGS+=(-p); fi
+
 # The SQL goes to mysql on stdin, so the password never appears in the process list.
-"$MYSQL" -uroot -p <<SQL
+"$MYSQL" "${ROOT_ARGS[@]}" <<SQL
 CREATE DATABASE IF NOT EXISTS fraudtrace CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE DATABASE IF NOT EXISTS fraudtrace_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER IF NOT EXISTS '${APP_USER}'@'localhost' IDENTIFIED BY '${APP_PASSWORD}';

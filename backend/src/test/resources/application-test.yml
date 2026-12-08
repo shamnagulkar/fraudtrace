@@ -1,0 +1,19 @@
+# Test profile: the separate fraudtrace_test database (cleaned and re-migrated when a test
+# context starts) and FIXED TEST-ONLY secrets, so tests never depend on the real .env secrets.
+# MySQL user/password still come from .env (the app user also owns fraudtrace_test).
+spring:
+  datasource:
+    url: ${MYSQL_TEST_URL:jdbc:mysql://127.0.0.1:3307/fraudtrace_test}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+  flyway:
+    clean-disabled: false
+fraudtrace:
+  jwt:
+    secret: test-only-jwt-secret-0123456789abcdef0123456789abcdef
+  analytics:
+    url: http://127.0.0.1:1          # replaced by WireMock's port in the tests
+    key: test-only-internal-key-0123456789
+    read-timeout-ms: 5000
+  seed-users:
+    admin-password: test-admin-password-1
+    inv1-password: test-inv1-password-1
+    inv2-password: test-inv2-password-1

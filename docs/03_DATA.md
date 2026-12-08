@@ -99,5 +99,5 @@ Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, the
   3. `fallback_start`: otherwise the start itself (the entry account then plays the victim and is not traced).
   The rule used is stored for every case. On HI-Small: 166 `inflow_ge_first`, 116 `inflow_largest`, 88 `fallback_start` (per typology in D38).
 - 30 positive cases: the simulated victim payments of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM). The answer key records the rule used (`inflow_ge_first` / `inflow_largest` / `fallback_start`).
-- 10 negative controls: random non-laundering transactions with amount and time distributions similar to the positives.
+- 10 negative controls: random non-self, non-laundering transactions whose accounts are in no attempt, each within ±20% amount and ±24 h of one positive (D45).
 - The output goes to the backend seed endpoint/SQL with `origin = SIMULATED_COMPLAINT` and a neutral complaint summary. The answer key goes **only** to `results/seed_answer_key.json`.

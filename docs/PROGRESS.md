@@ -132,3 +132,26 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 - Feature semantics on a synthetic case; every feature has a reason template; risk scores change nothing in any benchmark trace except the evidence checklist; every non-self transaction scored, no self-transfer scored; `/risk/explain` statuses, limits and 503.
 - Found and fixed during M5: the first trained model saved all trees, so SHAP additivity failed (error about 1.2); the model now keeps only the trees up to the best iteration.
 - Latency re-measured with the risk check in each trace: p50 8.5 ms, p95 29.7 ms.
+
+## D43 + M6 Backend — done (8 Dec 2026)
+
+**Before M6 (D43):** variant B2 (B without `sender_account_age_min`) trained with the same grid and split. Test PR-AUC B 0.346 vs B2 0.133 (gap 0.213 > 0.03), so **B stays deployed** (`risk-B-11c2b2d73046`, unchanged). The reason now reads "The sender's first transaction in this dataset was X earlier". `make train` keeps B2 as a comparison model for E4. matplotlib 3.11.2 added.
+
+**MySQL:** Homebrew MySQL 8.4.13 runs as a service on port **3307** (another MySQL 9.7 already uses 3306 on this Mac; D44). `make db-setup` creates `fraudtrace`, `fraudtrace_test` and the app user (password from `.env`).
+
+**Built** (`backend/`, Spring Boot 3.5.16, Java 21)
+- Flyway `V1__init.sql` (02 §3, real foreign keys); Hibernate validates the schema at start-up.
+- Auth: HS256 JWT (8 h) + BCrypt(10), roles ADMIN/INVESTIGATOR, users admin/inv1/inv2 created at first start from `.env`. Role and active flag re-read on every request.
+- Cases (queue sorted by risk or date, create, view, patch), transaction/account lookups, trace runs (full result JSON as received + resolved params + data/engine/model versions), 3-method sensitivity (3 runs), risk explanations per run (cached per model), notes (append-only), decisions (history), admin users and audit search.
+- `AuditService` is the only writer of `audit_log`: one row per action, failures included (`success = false`).
+- Analytics client: `X-Internal-Key`, HTTP/1.1, every response validated against 02 §6 (types, enums, edge invariants, conservation, counts, source/method match, no ground-truth fields) → 502 and nothing stored if invalid; service down → 503 with "start it with make run-analytics".
+- `make seed` (`analytics/fraudtrace/seed/make_seed_cases.py`): 30 positives (D38 victim payments, all `inflow_ge_first`, quota per typology, all 8 typologies) + 10 negative controls, shuffled, one neutral complaint sentence; posted to `POST /api/admin/seed-cases`; answer key only in `results/seed_answer_key.json`. Re-runnable (40 existing → 0 new).
+
+**Tests** (`make test`, exit 0): analytics **236** passed (+5 seed tests, +1 reason test), backend **39** passed, 0 skipped (the real-service smoke test ran), frontend 1.
+- TC1: investigator on admin endpoints → 403 + exactly one `ACCESS_DENIED` row each; expired, tampered (payload changed to admin), other-secret, `alg: none`, wrong-issuer and garbage tokens → 401; disabled user locked out at once.
+- TC17: view → trace → note → decision ⇒ exactly 4 audit rows, in order, with user and time (report added in M8).
+- Label leak: no ground-truth column in MySQL, no such field in any of the backend classes, none in the responses of a 15-call investigator + admin session; analytics responses containing one are refused (502).
+- WireMock client tests: key header sent; 12 kinds of broken trace response each → 502, nothing stored, one failed audit row; broken sensitivity stores none of the 3 runs; unscored record with score 0 rejected; down → 503; 401/404/422/500 mapped; risk cache; bounds checked before calling analytics.
+- Smoke test against the real service: search → case → trace → sensitivity → risk, all validated and stored.
+- Bugs found and fixed while testing: (1) a stale Bearer token blocked login (401 before login ran); (2) the JDK HTTP client's h2c upgrade made uvicorn drop POST bodies (only the real-service test showed it); (3) the risk cache key could be reused after a database reset.
+- Open question **O-E** (DECISION_LOG): 14 of the 30 seed "victims" are themselves accounts of other attempts; one demo case ends at hop 1 as "returned to victim". Needs a decision before E2.

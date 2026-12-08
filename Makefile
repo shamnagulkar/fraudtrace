@@ -105,8 +105,8 @@ trace: ## Trace one transaction: make trace TX=<tx_id> [ARGS="--method FIFO --js
 train: ## Train the risk model, write tx_features/tx_scores, metrics -> results/ (M5; stop the API first)
 	cd $(ROOT) && $(PY) -m fraudtrace.risk.train
 
-seed: ## Create the simulated demo cases (M6)
-	$(call not_yet,M6)
+seed: ## Create the 40 simulated demo cases; needs run-analytics + run-backend (M6)
+	cd $(ROOT) && $(PY) -m fraudtrace.seed.make_seed_cases
 
 eval: ## Run all evaluation experiments into results/ (M10)
 	$(call not_yet,M10)
