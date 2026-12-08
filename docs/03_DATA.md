@@ -81,8 +81,10 @@ accounts(account_key VARCHAR PRIMARY KEY, bank VARCHAR, account VARCHAR, bank_na
 fx_rates(currency VARCHAR PRIMARY KEY, usd_rate DOUBLE, n_obs INTEGER, method VARCHAR)
 attempts(attempt_id INTEGER PRIMARY KEY, typology VARCHAR, header VARCHAR, n_tx INTEGER, start_tx_id BIGINT, start_ts TIMESTAMP, end_ts TIMESTAMP)
 attempt_transactions(attempt_id INTEGER, tx_id BIGINT, seq INTEGER)  -- GROUND TRUTH
-tx_features(tx_id BIGINT PRIMARY KEY, ... )   -- created in the risk milestone
-tx_scores(tx_id BIGINT PRIMARY KEY, score DOUBLE, model_version VARCHAR)
+tx_features(tx_id BIGINT PRIMARY KEY, <13 features of 04 §4>, format_* one-hot (variant A only),
+            sender_prior_tx_count)                 -- non-self transactions only; `make train` (M5). sender_prior_tx_count is not a model input (TC6)
+tx_scores(tx_id BIGINT PRIMARY KEY, score DOUBLE, model_version VARCHAR)   -- every non-self transaction, deployed variant B
+risk_model(key VARCHAR PRIMARY KEY, value VARCHAR)   -- model_version, model_file (data/models/), features, best params
 build_manifest(key VARCHAR, value VARCHAR)    -- raw file SHA-256s, row counts, pipeline version, build time
 -- data_version = SHA-256 of all entries EXCEPT build time (D23): identical raw files give the same data_version on every laptop
 ```

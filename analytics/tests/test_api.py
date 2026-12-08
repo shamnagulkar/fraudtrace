@@ -40,7 +40,8 @@ def every_endpoint(b: BenchmarkCase, account_key: str, source_tx: int) -> list:
             ("GET", f"/transactions/{source_tx}", None),
             ("GET", f"/accounts/{account_key}/summary", None),
             ("POST", "/trace", {"source_tx_id": source_tx}),
-            ("POST", "/trace/sensitivity", {"source_tx_id": source_tx})]
+            ("POST", "/trace/sensitivity", {"source_tx_id": source_tx}),
+            ("POST", "/risk/explain", {"tx_ids": [source_tx]})]
 
 
 def call(client, method, path, body=None, headers=AUTH):
@@ -76,7 +77,8 @@ def test_the_test_list_covers_every_route(client):
     paths = client.app.openapi()["paths"]                   # every route the app publishes
     routes = {(method.upper(), path) for path, ops in paths.items() for method in ops}
     tested = {("GET", "/health"), ("GET", "/transactions/search"), ("GET", "/transactions/{tx_id}"),
-              ("GET", "/accounts/{account_key}/summary"), ("POST", "/trace"), ("POST", "/trace/sensitivity")}
+              ("GET", "/accounts/{account_key}/summary"), ("POST", "/trace"), ("POST", "/trace/sensitivity"),
+              ("POST", "/risk/explain")}
     assert routes == tested
 
 
@@ -91,8 +93,10 @@ def test_every_endpoint_rejects_a_missing_or_wrong_key(client, b12, headers):
 
 
 def test_every_endpoint_accepts_the_right_key(client, b12):
+    """The benchmark DB has no risk model, so /risk/explain answers 503 (but not 401)."""
     for method, path, body in every_endpoint(b12, "A", b12.int_id["t0"]):
-        assert call(client, method, path, body).status_code == 200, path
+        expected = 503 if path == "/risk/explain" else 200
+        assert call(client, method, path, body).status_code == expected, path
 
 
 @pytest.mark.parametrize("bad", [None, "", "change-me", "short"])
@@ -192,8 +196,12 @@ def test_search_filters_and_paging(client, b12):
 
 
 def test_risk_score_is_not_available_rather_than_zero(client, b12):
+    """Without a trained model: NOT_AVAILABLE (never 0 or "safe"), and /risk/explain says why."""
     rec = call(client, "GET", f"/transactions/{b12.int_id['t1']}").json()
     assert rec["risk_score"] is None and rec["risk_score_status"] == "NOT_AVAILABLE"
+    resp = call(client, "POST", "/risk/explain", {"tx_ids": [b12.int_id["t1"]]})
+    assert_error_shape(resp, 503)
+    assert "make train" in resp.json()["message"]
 
 
 def test_health(client):
@@ -246,7 +254,8 @@ def test_no_ground_truth_in_any_response_real_data(real_client):
     rec = call(real_client, "GET", f"/transactions/{laundering[0]}").json()
     assert set(rec) == {"tx_id", "ts", "from_bank", "from_account", "from_key", "to_bank", "to_account", "to_key",
                         "amount_paid", "payment_currency", "amount_received", "receiving_currency",
-                        "payment_format", "amount_usd", "is_self_transfer", "risk_score", "risk_score_status"}
+                        "payment_format", "amount_usd", "is_self_transfer", "risk_score", "risk_score_status",
+                        "risk_model_version"}
 
 
 @real

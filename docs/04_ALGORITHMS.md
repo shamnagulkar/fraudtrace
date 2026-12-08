@@ -103,7 +103,7 @@ IBM typology → expected FraudTrace pattern (for evaluation): FAN-OUT→FAN_OUT
 
 ## 4. Transaction risk score (`risk/`) — MVP, secondary
 **Goal:** give each transaction a risk score and plain-language reasons, shown beside traced edges. It **never** changes tracing.
-**Data:** 1–10 Sep only (R5). Time split: train 1–6 Sep, validation 7–8 Sep, test 9–10 Sep. Label = `is_laundering`.
+**Data:** 1–10 Sep only (R5). Time split: train 1–6 Sep, validation 7–8 Sep, test 9–10 Sep. Label = `is_laundering`. Only **non-self** transactions are trained on and scored, and features use only non-self history; a self-transfer has no score ("not scored: self-transfer"; D42).
 **Features** (sender = from account, receiver = to account; computed in DuckDB with window functions using **strictly earlier transactions only**: transactions in an earlier minute, `ts_min < t`. Same-minute transactions are excluded because their order within a minute is unknown. Stage I §9.3 allowed `≤ t`; D30):
 | Feature | Meaning |
 |---|---|
@@ -127,6 +127,7 @@ IBM typology → expected FraudTrace pattern (for evaluation): FAN-OUT→FAN_OUT
 - `minutes_since_sender_last_inflow=14` → "Sent 14 minutes after the account received funds."
 - `receiver_distinct_senders_24h=9` → "Receiver got money from 9 different accounts in the last 24 h."
 Label in the UI: "Risk score 0.87 — model trained on synthetic data; supporting evidence only."
+Implementation (D42): `risk/features.py` (one SQL query, also run by the TC5 test on truncated copies), `risk/train.py` (`make train`), `risk/explain.py`, `risk/reasons.py`. The model file keeps only the trees up to the best early-stopping iteration, so score, margin and SHAP use the same trees. A trace's evidence checklist reports whether every traced transaction has a score; the score never changes tracing.
 
 ## 5. Scam-message checker (`message/checker.py`) — OPTIONAL O1
 - **Data:** UCI SMS Spam Collection (free, ~5.5k English SMS, spam/ham). It is spam, not scam-specific: stated as a limitation.

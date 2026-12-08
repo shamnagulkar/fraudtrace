@@ -288,6 +288,19 @@ class Tracer:
             "A transfer larger than the known balance is recorded as unresolved and flagged UNEXPLAINED_SHORTFALL.",
         ]
 
+    def _risk_check(self) -> CompletenessCheck:
+        """Are risk scores stored for every SOURCE/TRACED transaction? (Shown only; never used in tracing.)"""
+        coverage = self.store.risk_score_coverage(e["tx_id"] for e in self.edges)
+        if coverage is None:
+            return CompletenessCheck(name="Risk scores available", status="NOT_AVAILABLE",
+                                     detail="The risk model has not been trained (make train).")
+        scored, version = coverage
+        if scored == len(self.edges):
+            return CompletenessCheck(name="Risk scores available", status="YES",
+                                     detail=f"All {scored} traced transactions scored by {version}.")
+        return CompletenessCheck(name="Risk scores available", status="NO",
+                                 detail=f"{len(self.edges) - scored} of {len(self.edges)} traced transactions have no score.")
+
     def _evidence_completeness(self) -> EvidenceCompleteness:
         """Descriptive checklist (Stage I §9.6): how much of the expected evidence is present.
         It is not a probability of fraud. ESTIMATED counts as present (02 §6 example: 3/5)."""
@@ -307,7 +320,7 @@ class Tracer:
             balances,
             CompletenessCheck(name="Trace complete (no size cap)", status="NO" if self.truncated else "YES"),
             followed,
-            CompletenessCheck(name="Risk scores available", status="NOT_AVAILABLE", detail="Risk model is milestone M5."),
+            self._risk_check(),
             CompletenessCheck(name="Victim-supplied message", status="NOT_AVAILABLE"),
         ]
         present = sum(c.status in ("YES", "ESTIMATED") for c in checks)

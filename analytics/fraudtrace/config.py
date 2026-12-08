@@ -73,3 +73,20 @@ API_HOP_LIMIT_RANGE = (1, 10)
 API_MAX_ACCOUNTS_RANGE = (10, 1000)
 API_SEARCH_LIMIT_MAX = 200
 API_SEARCH_LIMIT_DEFAULT = 50
+
+# --- Risk model (04_ALGORITHMS §4, milestone M5) --------------------------------------
+MODELS_DIR = REPO_ROOT / "data" / "models"          # git-ignored; `make train` recreates it
+RESULTS_DIR = REPO_ROOT / "results"
+RISK_TRAIN_DAYS = (1, 6)                            # 1-6 Sep: training
+RISK_VALID_DAYS = (7, 8)                            # 7-8 Sep: early stopping + grid choice
+RISK_TEST_DAYS = (9, 10)                            # 9-10 Sep: reported metrics only
+RISK_GRID = {"max_depth": [4, 6, 8], "learning_rate": [0.05, 0.1], "min_child_weight": [1, 10]}
+RISK_MAX_TREES = 2000
+RISK_EARLY_STOPPING = 50
+RISK_SEED = 2026
+RISK_THREADS = 4
+RISK_RULE_AMOUNT_RATIO = 3.0                        # rule baseline: new payee AND amount > 3x sender mean
+RISK_LEAKAGE_GUARD_PR_AUC = 0.9                     # test PR-AUC above this -> stop and investigate leakage
+RISK_EXPLAIN_MAX_TX = 500
+RISK_TOP_REASONS = 3
+RISK_TC6_MIN_PRIOR_TX = 20                          # "established sender" for TC6

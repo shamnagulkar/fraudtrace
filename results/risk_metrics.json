@@ -1,0 +1,519 @@
+{
+  "what": "Risk model test metrics, 9-10 Sep (synthetic IBM AML HI-Small data)",
+  "data_version": "fa774011aab43487422ebf0e2fd05a77d6efd0164931d55e73108801861c42a7",
+  "split": {
+    "train": [
+      1,
+      6
+    ],
+    "valid": [
+      7,
+      8
+    ],
+    "test": [
+      9,
+      10
+    ]
+  },
+  "test_metrics": {
+    "Rule baseline (new payee AND amount > 3x mean)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.00824,
+      "roc_auc": 0.55516,
+      "precision_top_0.5%": 0.09962,
+      "recall_top_0.5%": 0.4413,
+      "precision_top_1.0%": 0.04981,
+      "recall_top_1.0%": 0.4413,
+      "precision_at_100_day_9": 0.35,
+      "precision_at_100_day_10": 0.35
+    },
+    "Logistic regression (B features)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.01822,
+      "roc_auc": 0.93694,
+      "precision_top_0.5%": 0.00805,
+      "recall_top_0.5%": 0.03564,
+      "precision_top_1.0%": 0.01917,
+      "recall_top_1.0%": 0.16981,
+      "precision_at_100_day_9": 0.04,
+      "precision_at_100_day_10": 0.01
+    },
+    "XGBoost A (with payment format)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.36608,
+      "roc_auc": 0.97502,
+      "precision_top_0.5%": 0.13606,
+      "recall_top_0.5%": 0.60273,
+      "precision_top_1.0%": 0.07631,
+      "recall_top_1.0%": 0.6761,
+      "precision_at_100_day_9": 0.87,
+      "precision_at_100_day_10": 0.81
+    },
+    "XGBoost B (no payment format, DEPLOYED)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.34642,
+      "roc_auc": 0.95645,
+      "precision_top_0.5%": 0.1292,
+      "recall_top_0.5%": 0.57233,
+      "precision_top_1.0%": 0.07371,
+      "recall_top_1.0%": 0.65304,
+      "precision_at_100_day_9": 0.86,
+      "precision_at_100_day_10": 0.77
+    }
+  },
+  "grid_A": [
+    {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 89,
+      "valid_pr_auc": 0.34575
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 89,
+      "valid_pr_auc": 0.34575
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 54,
+      "valid_pr_auc": 0.3332
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 54,
+      "valid_pr_auc": 0.3332
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 97,
+      "valid_pr_auc": 0.41561
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 97,
+      "valid_pr_auc": 0.42145
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 50,
+      "valid_pr_auc": 0.40799
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 48,
+      "valid_pr_auc": 0.4062
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 83,
+      "valid_pr_auc": 0.41882
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 86,
+      "valid_pr_auc": 0.43053
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 42,
+      "valid_pr_auc": 0.40936
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 45,
+      "valid_pr_auc": 0.42276
+    }
+  ],
+  "grid_B": [
+    {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 198,
+      "valid_pr_auc": 0.27455
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 256,
+      "valid_pr_auc": 0.27833
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 117,
+      "valid_pr_auc": 0.28315
+    },
+    {
+      "max_depth": 4,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 113,
+      "valid_pr_auc": 0.28196
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 65,
+      "valid_pr_auc": 0.38364
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 65,
+      "valid_pr_auc": 0.39398
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 37,
+      "valid_pr_auc": 0.38289
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 37,
+      "valid_pr_auc": 0.39603
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "trees": 73,
+      "valid_pr_auc": 0.39828
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.05,
+      "min_child_weight": 10,
+      "trees": 80,
+      "valid_pr_auc": 0.41196
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.1,
+      "min_child_weight": 1,
+      "trees": 39,
+      "valid_pr_auc": 0.40478
+    },
+    {
+      "max_depth": 8,
+      "learning_rate": 0.1,
+      "min_child_weight": 10,
+      "trees": 39,
+      "valid_pr_auc": 0.41237
+    }
+  ],
+  "status": "OK",
+  "model_version": "risk-B-11c2b2d73046",
+  "scored_transactions": 4487133,
+  "tc6": {
+    "group_size": 52082,
+    "in_top_1pct": 1708,
+    "share_in_top_1pct": 0.03279,
+    "top_1pct_threshold": 0.845697820186615,
+    "pass": true
+  },
+  "global_shap_B": [
+    {
+      "rank": 1,
+      "feature": "is_new_payee",
+      "mean_abs_shap": 1.98993
+    },
+    {
+      "rank": 2,
+      "feature": "log_amount_usd",
+      "mean_abs_shap": 1.00037
+    },
+    {
+      "rank": 3,
+      "feature": "sender_out_count_24h",
+      "mean_abs_shap": 0.36388
+    },
+    {
+      "rank": 4,
+      "feature": "sender_distinct_receivers_24h",
+      "mean_abs_shap": 0.32763
+    },
+    {
+      "rank": 5,
+      "feature": "amount_vs_sender_mean",
+      "mean_abs_shap": 0.3237
+    },
+    {
+      "rank": 6,
+      "feature": "sender_account_age_min",
+      "mean_abs_shap": 0.30951
+    },
+    {
+      "rank": 7,
+      "feature": "sender_passthrough_ratio_24h",
+      "mean_abs_shap": 0.1002
+    },
+    {
+      "rank": 8,
+      "feature": "minutes_since_sender_last_inflow",
+      "mean_abs_shap": 0.09878
+    },
+    {
+      "rank": 9,
+      "feature": "receiver_distinct_senders_24h",
+      "mean_abs_shap": 0.0968
+    },
+    {
+      "rank": 10,
+      "feature": "hour_of_day",
+      "mean_abs_shap": 0.09271
+    },
+    {
+      "rank": 11,
+      "feature": "sender_in_count_24h",
+      "mean_abs_shap": 0.04097
+    },
+    {
+      "rank": 12,
+      "feature": "cross_bank",
+      "mean_abs_shap": 0.01873
+    },
+    {
+      "rank": 13,
+      "feature": "cross_currency",
+      "mean_abs_shap": 0.0
+    }
+  ],
+  "examples": [
+    {
+      "tx_id": 1928517,
+      "status": "SCORED",
+      "score": 0.9898374485214262,
+      "model_version": "risk-B-11c2b2d73046",
+      "base_value": -0.008662044070661068,
+      "margin": 4.578831195831299,
+      "top_reasons": [
+        {
+          "feature": "is_new_payee",
+          "value": 1.0,
+          "shap": 2.6886024475097656,
+          "tx_id": 1928517,
+          "text": "First ever payment from this account to this payee."
+        },
+        {
+          "feature": "sender_account_age_min",
+          "value": 10824.0,
+          "shap": 1.6258618831634521,
+          "tx_id": 1928517,
+          "text": "The sender was first seen 7.5 days earlier."
+        },
+        {
+          "feature": "log_amount_usd",
+          "value": 9.895768165588379,
+          "shap": 0.8748855590820312,
+          "tx_id": 1928517,
+          "text": "Amount of 19,845.21 USD."
+        }
+      ],
+      "shap_values": {
+        "log_amount_usd": 0.8748855590820312,
+        "amount_vs_sender_mean": -0.2225811779499054,
+        "is_new_payee": 2.6886024475097656,
+        "sender_out_count_24h": -0.08656031638383865,
+        "sender_in_count_24h": 0.014232940971851349,
+        "sender_distinct_receivers_24h": -0.16746200621128082,
+        "receiver_distinct_senders_24h": -0.016030844300985336,
+        "sender_passthrough_ratio_24h": -0.15493270754814148,
+        "minutes_since_sender_last_inflow": -0.01919272169470787,
+        "sender_account_age_min": 1.6258618831634521,
+        "hour_of_day": 0.06082019954919815,
+        "cross_bank": -0.010149987414479256,
+        "cross_currency": 0.0
+      },
+      "feature_values": {
+        "log_amount_usd": 9.895768165588379,
+        "amount_vs_sender_mean": 1.9531621932983398,
+        "is_new_payee": 1.0,
+        "sender_out_count_24h": 3.0,
+        "sender_in_count_24h": 1.0,
+        "sender_distinct_receivers_24h": 3.0,
+        "receiver_distinct_senders_24h": 0.0,
+        "sender_passthrough_ratio_24h": 906.4134521484375,
+        "minutes_since_sender_last_inflow": 885.0,
+        "sender_account_age_min": 10824.0,
+        "hour_of_day": 17.0,
+        "cross_bank": 1.0,
+        "cross_currency": 0.0
+      },
+      "period": "TEST_PERIOD",
+      "period_note": "This day was held out to test the model.",
+      "note": "Risk score from a model trained on synthetic data; supporting evidence only."
+    },
+    {
+      "tx_id": 4996541,
+      "status": "SCORED",
+      "score": 0.9659348712906195,
+      "model_version": "risk-B-11c2b2d73046",
+      "base_value": -0.008662044070661068,
+      "margin": 3.3448221683502197,
+      "top_reasons": [
+        {
+          "feature": "is_new_payee",
+          "value": 1.0,
+          "shap": 1.6436965465545654,
+          "tx_id": 4996541,
+          "text": "First ever payment from this account to this payee."
+        },
+        {
+          "feature": "sender_account_age_min",
+          "value": 13769.0,
+          "shap": 1.1097488403320312,
+          "tx_id": 4996541,
+          "text": "The sender was first seen 9.6 days earlier."
+        },
+        {
+          "feature": "amount_vs_sender_mean",
+          "value": null,
+          "shap": 0.21696385741233826,
+          "tx_id": 4996541,
+          "text": "The sender has fewer than 3 earlier payments, so its usual amount is unknown."
+        }
+      ],
+      "shap_values": {
+        "log_amount_usd": 0.17093300819396973,
+        "amount_vs_sender_mean": 0.21696385741233826,
+        "is_new_payee": 1.6436965465545654,
+        "sender_out_count_24h": 0.05564481019973755,
+        "sender_in_count_24h": -0.08055794984102249,
+        "sender_distinct_receivers_24h": -0.03809257596731186,
+        "receiver_distinct_senders_24h": 0.10614652931690216,
+        "sender_passthrough_ratio_24h": -0.04900776594877243,
+        "minutes_since_sender_last_inflow": 0.16314512491226196,
+        "sender_account_age_min": 1.1097488403320312,
+        "hour_of_day": 0.08255736529827118,
+        "cross_bank": -0.027694348245859146,
+        "cross_currency": 0.0
+      },
+      "feature_values": {
+        "log_amount_usd": 8.396617889404297,
+        "amount_vs_sender_mean": null,
+        "is_new_payee": 1.0,
+        "sender_out_count_24h": 0.0,
+        "sender_in_count_24h": 4.0,
+        "sender_distinct_receivers_24h": 0.0,
+        "receiver_distinct_senders_24h": 1.0,
+        "sender_passthrough_ratio_24h": 0.0,
+        "minutes_since_sender_last_inflow": 1053.0,
+        "sender_account_age_min": 13769.0,
+        "hour_of_day": 13.0,
+        "cross_bank": 1.0,
+        "cross_currency": 0.0
+      },
+      "period": "TEST_PERIOD",
+      "period_note": "This day was held out to test the model.",
+      "note": "Risk score from a model trained on synthetic data; supporting evidence only."
+    },
+    {
+      "tx_id": 4756603,
+      "status": "SCORED",
+      "score": 0.012184458675902074,
+      "model_version": "risk-B-11c2b2d73046",
+      "base_value": -0.008662044070661068,
+      "margin": -4.395334720611572,
+      "top_reasons": [
+        {
+          "feature": "sender_account_age_min",
+          "value": 12169.0,
+          "shap": 0.2978515625,
+          "tx_id": 4756603,
+          "text": "The sender was first seen 8.5 days earlier."
+        },
+        {
+          "feature": "receiver_distinct_senders_24h",
+          "value": 2.0,
+          "shap": 0.058434195816516876,
+          "tx_id": 4756603,
+          "text": "Receiver got money from 2 different account(s) in the previous 24 h."
+        },
+        {
+          "feature": "minutes_since_sender_last_inflow",
+          "value": 608.0,
+          "shap": 0.041511066257953644,
+          "tx_id": 4756603,
+          "text": "Sent 10.1 hours after the account received funds."
+        }
+      ],
+      "shap_values": {
+        "log_amount_usd": -0.07535482197999954,
+        "amount_vs_sender_mean": -0.1498718559741974,
+        "is_new_payee": -2.6709024906158447,
+        "sender_out_count_24h": -0.8603359460830688,
+        "sender_in_count_24h": -0.03773558884859085,
+        "sender_distinct_receivers_24h": -0.834396243095398,
+        "receiver_distinct_senders_24h": 0.058434195816516876,
+        "sender_passthrough_ratio_24h": -0.13777969777584076,
+        "minutes_since_sender_last_inflow": 0.041511066257953644,
+        "sender_account_age_min": 0.2978515625,
+        "hour_of_day": -0.007944568060338497,
+        "cross_bank": -0.010148005560040474,
+        "cross_currency": 0.0
+      },
+      "feature_values": {
+        "log_amount_usd": 7.610919952392578,
+        "amount_vs_sender_mean": 0.06586746126413345,
+        "is_new_payee": 0.0,
+        "sender_out_count_24h": 7.0,
+        "sender_in_count_24h": 3.0,
+        "sender_distinct_receivers_24h": 3.0,
+        "receiver_distinct_senders_24h": 2.0,
+        "sender_passthrough_ratio_24h": 10.56062126159668,
+        "minutes_since_sender_last_inflow": 608.0,
+        "sender_account_age_min": 12169.0,
+        "hour_of_day": 19.0,
+        "cross_bank": 1.0,
+        "cross_currency": 0.0
+      },
+      "period": "TEST_PERIOD",
+      "period_note": "This day was held out to test the model.",
+      "note": "Risk score from a model trained on synthetic data; supporting evidence only."
+    }
+  ],
+  "timings": {
+    "features_s": 10.3,
+    "xgboost_A_grid_s": 178.2,
+    "xgboost_B_grid_s": 234.9,
+    "logistic_regression_s": 3.7,
+    "scoring_s": 1.2,
+    "total_s": 432.4
+  }
+}

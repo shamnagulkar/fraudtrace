@@ -1,4 +1,5 @@
-"""The M4 endpoints (02_ARCHITECTURE §4). /risk/explain comes in M5, /message/analyze in O1.
+"""The analytics endpoints (02_ARCHITECTURE §4): M4 lookups and tracing, M5 /risk/explain.
+/message/analyze is the optional O1.
 
 Every handler is a plain `def`: FastAPI runs it in a worker thread, and each request gets its
 own DuckDB cursor (a cursor is a separate connection to the same read-only database), because
@@ -11,8 +12,10 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from fraudtrace import config
 from fraudtrace.api import queries
-from fraudtrace.api.schemas import (AccountSummary, ApiError, Health, SearchFilters, SensitivityRequest,
-                                    TraceRequest, TransactionPage, TransactionRecord)
+from fraudtrace.api.schemas import (AccountSummary, ApiError, Health, RiskExplainRequest, RiskExplainResponse,
+                                    SearchFilters, SensitivityRequest, TraceRequest, TransactionPage,
+                                    TransactionRecord)
+from fraudtrace.risk import explain as risk
 from fraudtrace.tracing.engine import trace
 from fraudtrace.tracing.models import SensitivityResult, TraceResult
 from fraudtrace.tracing.sensitivity import sensitivity
@@ -36,8 +39,10 @@ def cursor(request: Request):
 
 @router.get("/health", response_model=Health, tags=["service"])
 def health(cur=Depends(cursor)) -> Health:
+    info = risk.deployed_model_info(cur)
     return Health(status="ok", data_version=TransactionStore(cur).data_version(),
-                  engine_version=config.ENGINE_VERSION, pipeline_version=config.PIPELINE_VERSION)
+                  engine_version=config.ENGINE_VERSION, pipeline_version=config.PIPELINE_VERSION,
+                  model_version=info["model_version"] if info else None)
 
 
 @router.get("/transactions/search", response_model=TransactionPage, tags=["transactions"])
@@ -77,3 +82,28 @@ def run_trace(body: TraceRequest, cur=Depends(cursor)) -> TraceResult:
 @router.post("/trace/sensitivity", response_model=SensitivityResult, responses=NOT_FOUND, tags=["tracing"])
 def run_sensitivity(body: SensitivityRequest, cur=Depends(cursor)) -> SensitivityResult:
     return sensitivity(TransactionStore(cur), body.to_params())
+
+
+UNAVAILABLE = {503: {"model": ApiError, "description": "risk model not trained (run make train)"}}
+
+
+def deployed_model(request: Request, cur) -> risk.RiskModel:
+    """The deployed model, loaded once and reloaded if `make train` stored a new version."""
+    info = risk.deployed_model_info(cur)
+    if info is None:
+        raise HTTPException(503, "risk model not trained: run `make train`")
+    current = getattr(request.app.state, "risk_model", None)
+    if current is None or current.version != info["model_version"]:
+        try:
+            request.app.state.risk_model = risk.RiskModel.load(cur)
+        except risk.ModelNotTrained as e:
+            raise HTTPException(503, str(e))
+    return request.app.state.risk_model
+
+
+@router.post("/risk/explain", response_model=RiskExplainResponse, responses=UNAVAILABLE, tags=["risk"])
+def explain_risk(body: RiskExplainRequest, request: Request, cur=Depends(cursor)) -> RiskExplainResponse:
+    """Score, SHAP values and the top-3 plain-language reasons for up to 500 transactions.
+    Supporting evidence only: it never changes a trace."""
+    model = deployed_model(request, cur)
+    return RiskExplainResponse(model_version=model.version, note=risk.NOTE, items=risk.explain(cur, model, body.tx_ids))

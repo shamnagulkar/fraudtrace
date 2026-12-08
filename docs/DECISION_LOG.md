@@ -188,5 +188,28 @@ Early-September traces nearly always show this flag because the dataset starts o
 - **Account summary:** counts and USD totals from the non-self edge tables; self-transfers are counted separately.
 - **Latency** (`make latency`, `results/m4_trace_latency.json`): 100 fixed sources (50 simulated victim payments, 50 random transactions), default parameters, in-process through the FastAPI app. On the MacBook Air M4 (16 GB): p50 7.8 ms, p95 28.4 ms, max 39.9 ms (NFR1 target p95 ≤ 5 s); sensitivity p95 61.9 ms. Most traces are small (median 2 accounts, max 12 in this sample); the largest trace seen so far (38 accounts, 130 edges) takes about 160 ms. E5 (M10) repeats this on an 8 GB teammate laptop.
 
+## D42 Risk model details (M5) — DECIDED (8 Dec 2026)
+- **Only non-self transactions** are trained on, scored and used as feature history (user decision). A self-transfer has no score; the API shows `NOT_SCORED_SELF_TRANSFER` / "not scored: self-transfer". Tracing ignores self-transfers anyway (R7).
+- **Features** are one DuckDB query (`risk/features.py`): each account's stream of in/out payments, window frames `RANGE … AND 1 PRECEDING` on `ts_min` (strictly earlier minutes, D30). `minutes_since_sender_last_inflow`, `amount_vs_sender_mean` (< 3 earlier payments) and `sender_passthrough_ratio_24h` (no inflow in 24 h) are null when undefined; XGBoost handles nulls, logistic regression uses median imputation plus a "was missing" flag and a log scale for heavy-tailed counts. `sender_account_age_min` is 0 for a sender's first transaction. Build about 10 s, peak process memory about 3.7 GB (DuckDB capped at 3 GB).
+- **Models:** XGBoost grid `max_depth` {4, 6, 8} × `learning_rate` {0.05, 0.1} × `min_child_weight` {1, 10}, up to 2,000 trees, early stopping after 50 rounds on validation PR-AUC, `scale_pos_weight` = negatives/positives, seed 2026, 4 threads; the best candidate is chosen by validation PR-AUC. Variant B is deployed. The saved model keeps **only the trees up to the best iteration**: the first run saved all trees, and SHAP additivity failed by about 1.2 in log-odds (the margin used 89 trees, SHAP and the score used 39); fixed before anything was committed.
+- **Rule baseline** gives 0/1 scores; top-k ties are broken by tx_id.
+- **Leakage guard:** `make train` stops before storing anything if any model's test PR-AUC is above 0.9. Not triggered: the highest is 0.366.
+- **Results** (`results/risk_metrics.json`, `results/risk_metrics.md`):
+
+| Model (test 9–10 Sep) | PR-AUC | ROC-AUC | Precision top 1% | Recall top 1% | Precision@100 day 9 / 10 |
+|---|---|---|---|---|---|
+| Rule baseline (new payee AND amount > 3x mean) | 0.008 | 0.555 | 0.050 | 0.441 | 0.35 / 0.35 |
+| Logistic regression (B features) | 0.018 | 0.937 | 0.019 | 0.170 | 0.04 / 0.01 |
+| XGBoost A (with payment format) | 0.366 | 0.975 | 0.076 | 0.676 | 0.87 / 0.81 |
+| XGBoost B (no payment format, DEPLOYED) | 0.346 | 0.956 | 0.074 | 0.653 | 0.86 / 0.77 |
+
+  The A–B gap is small (PR-AUC 0.366 vs 0.346): without the payment format, the other features recover most of the signal. Logistic regression ranks well overall (ROC-AUC 0.937) but poorly at the top (PR-AUC 0.018). The rule flags a small set with recall 0.44.
+- **TC6:** 1708 of 52,082 ordinary large or new-payee payments from established senders are in the top 1% (3.3%): pass.
+- **Global SHAP** (variant B, 20,000 random test transactions): is_new_payee is by far the strongest feature, then log_amount_usd. No plot yet: matplotlib is not a project dependency; E4 (M10) decides how to draw it.
+- **Score periods** shown with every explanation: 1–6 Sep TRAINING_PERIOD (seen in training), 7–8 VALIDATION_PERIOD, 9–10 TEST_PERIOD, 11–18 OUTSIDE_VALIDATED_PERIOD.
+- **Reasons** cite only the scored transaction's own tx_id.
+- **Training time** on the MacBook Air M4: features 10.3 s, XGBoost A grid 178.2 s, B grid 234.9 s, logistic regression 3.7 s, scoring 1.2 s; total 432.4 s. Training is deterministic: two runs gave identical metrics.
+- **Model file** in `data/models/` (git-ignored, recreated by `make train`); `model_version` = `risk-B-` + the first 12 hex digits of the file's SHA-256. `make train` writes to DuckDB, so the analytics API must be stopped while it runs.
+
 ## OPEN
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

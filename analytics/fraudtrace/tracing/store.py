@@ -109,3 +109,19 @@ class TransactionStore:
     def data_version(self) -> str:
         row = self.con.execute("SELECT value FROM build_manifest WHERE key = 'data_version'").fetchone()
         return row[0] if row else "unknown"
+
+    def risk_score_coverage(self, tx_ids) -> tuple:
+        """(number of these transactions with a stored risk score, model_version), or None if the
+        risk model has not been trained (no tx_scores table). Read only for the evidence
+        checklist: risk scores never change tracing (CLAUDE.md rule 7)."""
+        exists, = self.con.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = 'tx_scores'").fetchone()
+        if not exists:
+            return None
+        ids = list(tx_ids)
+        if not ids:
+            return 0, None
+        placeholders = ", ".join("?" * len(ids))
+        n, version = self.con.execute(f"SELECT count(*), any_value(model_version) FROM tx_scores "
+                                      f"WHERE tx_id IN ({placeholders})", ids).fetchone()
+        return n, version

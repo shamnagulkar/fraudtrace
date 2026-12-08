@@ -540,6 +540,227 @@
         "title": "Pattern",
         "type": "object"
       },
+      "RiskExplainRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "tx_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Tx Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tx_ids"
+        ],
+        "title": "RiskExplainRequest",
+        "type": "object"
+      },
+      "RiskExplainResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RiskExplanation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_version",
+          "note",
+          "items"
+        ],
+        "title": "RiskExplainResponse",
+        "type": "object"
+      },
+      "RiskExplanation": {
+        "properties": {
+          "base_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Value"
+          },
+          "feature_values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Feature Values",
+            "type": "object"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "period_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Note"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "shap_values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {},
+            "title": "Shap Values",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "top_reasons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RiskReason"
+            },
+            "title": "Top Reasons",
+            "type": "array"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tx_id",
+          "status"
+        ],
+        "title": "RiskExplanation",
+        "type": "object"
+      },
+      "RiskReason": {
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "shap": {
+            "title": "Shap",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "feature",
+          "shap",
+          "tx_id",
+          "text"
+        ],
+        "title": "RiskReason",
+        "type": "object"
+      },
       "SensitivityRanges": {
         "properties": {
           "accounts": {
@@ -1030,6 +1251,17 @@
             "title": "Receiving Currency",
             "type": "string"
           },
+          "risk_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Model Version"
+          },
           "risk_score": {
             "anyOf": [
               {
@@ -1214,6 +1446,73 @@
         "summary": "Health",
         "tags": [
           "service"
+        ]
+      }
+    },
+    "/risk/explain": {
+      "post": {
+        "description": "Score, SHAP values and the top-3 plain-language reasons for up to 500 transactions.\nSupporting evidence only: it never changes a trace.",
+        "operationId": "explain_risk_risk_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskExplainResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "risk model not trained (run make train)"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Explain Risk",
+        "tags": [
+          "risk"
         ]
       }
     },

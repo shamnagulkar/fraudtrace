@@ -44,7 +44,7 @@ class Health(BaseModel):
     data_version: str
     engine_version: str
     pipeline_version: str
-    model_version: Optional[str] = None       # risk model: milestone M5 (null until trained)
+    model_version: Optional[str] = None       # deployed risk model (null until `make train`)
 
 
 class TransactionRecord(BaseModel):
@@ -64,8 +64,11 @@ class TransactionRecord(BaseModel):
     payment_format: str
     amount_usd: float
     is_self_transfer: bool
-    risk_score: Optional[float] = None         # milestone M5
-    risk_score_status: str = "NOT_AVAILABLE"   # never shown as 0 or "safe" when missing
+    risk_score: Optional[float] = None
+    # SCORED | NOT_SCORED_SELF_TRANSFER | NOT_AVAILABLE (model not trained). A missing score is
+    # never shown as 0 or "safe".
+    risk_score_status: str = "NOT_AVAILABLE"
+    risk_model_version: Optional[str] = None
 
 
 class TransactionPage(BaseModel):
@@ -88,6 +91,41 @@ class AccountSummary(BaseModel):
     out_count: int
     out_usd: float
     self_transfer_count: int
+
+
+class RiskExplainRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tx_ids: list[int] = Field(min_length=1, max_length=config.RISK_EXPLAIN_MAX_TX)
+
+
+class RiskReason(BaseModel):
+    feature: str
+    value: Optional[float] = None
+    shap: float                                # contribution to the margin (log-odds)
+    tx_id: int                                 # the transaction the reason is about
+    text: str
+
+
+class RiskExplanation(BaseModel):
+    tx_id: int
+    status: str                                # SCORED | NOT_SCORED_SELF_TRANSFER | NOT_FOUND | NOT_AVAILABLE
+    message: Optional[str] = None
+    score: Optional[float] = None
+    model_version: Optional[str] = None
+    base_value: Optional[float] = None
+    margin: Optional[float] = None             # base_value + sum(shap_values) (TC14)
+    top_reasons: list[RiskReason] = []
+    shap_values: dict[str, float] = {}
+    feature_values: dict[str, Optional[float]] = {}
+    period: Optional[str] = None               # TRAINING_PERIOD | VALIDATION_PERIOD | TEST_PERIOD | OUTSIDE_VALIDATED_PERIOD
+    period_note: Optional[str] = None
+    note: Optional[str] = None
+
+
+class RiskExplainResponse(BaseModel):
+    model_version: str
+    note: str
+    items: list[RiskExplanation]
 
 
 class ApiError(BaseModel):

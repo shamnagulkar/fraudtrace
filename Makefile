@@ -99,8 +99,8 @@ trace: ## Trace one transaction: make trace TX=<tx_id> [ARGS="--method FIFO --js
 	@test -n "$(TX)" || { echo "usage: make trace TX=<tx_id> [ARGS=...]"; exit 1; }
 	cd $(ROOT) && $(PY) -m fraudtrace.tracing.cli $(TX) $(ARGS)
 
-train: ## Train the risk model, write tx_features/tx_scores (M5)
-	$(call not_yet,M5)
+train: ## Train the risk model, write tx_features/tx_scores, metrics -> results/ (M5; stop the API first)
+	cd $(ROOT) && $(PY) -m fraudtrace.risk.train
 
 seed: ## Create the simulated demo cases (M6)
 	$(call not_yet,M6)

@@ -103,3 +103,32 @@ Open findings for later milestones are in DECISION_LOG O-C (attempt start as "vi
 - `/trace` = engine result exactly; determinism; bounds and unknown fields (422); unknown source (404); self-transfer source (422); search and paging; account summary vs edge tables; OpenAPI file up to date.
 
 **Latency** (MacBook Air M4, 16 GB; 100 sources, default parameters, patterns included): trace p50 7.8 ms, **p95 28.4 ms**, max 39.9 ms (NFR1: p95 ≤ 5 s). Sensitivity (3 traces) p50 20.6 ms, p95 61.9 ms.
+
+## M5 Risk model + SHAP — done (8 Dec 2026)
+
+**Setup:** `.env` created from `.env.example` with 6 freshly generated secrets (`openssl rand -hex 32`); git-ignored, mode 600, never printed.
+
+**Built** (`analytics/fraudtrace/risk/`)
+- `features.py`: 13 features in one DuckDB query; strictly earlier minutes, non-self history only; `tx_features` for every non-self transaction (about 10 s).
+- `train.py` (`make train`): time split 1–6 / 7–8 / 9–10 Sep; XGBoost A (with payment format) and B (without, deployed) with a 12-point grid and early stopping on validation PR-AUC; logistic regression; rule baseline; leakage guard (test PR-AUC > 0.9 stops before storing); scores every non-self transaction into `tx_scores` with `model_version`; writes `results/risk_metrics.json` and `.md`.
+- `explain.py` + `reasons.py`: SHAP TreeExplainer on demand, top-3 plain-language reasons with real values, the period note (training / validation / test / outside the validated period).
+- API: `POST /risk/explain` (≤ 500 tx_ids; per item SCORED / NOT_SCORED_SELF_TRANSFER / NOT_FOUND; 503 before training); transaction records carry the score, its status and the model version; `/health` reports `model_version`. The trace evidence checklist now reports "Risk scores available": YES when every traced transaction is scored. Risk never changes tracing. OpenAPI regenerated.
+- Model `risk-B-11c2b2d73046`, 4,487,133 transactions scored. Details in D42.
+
+**Test metrics (9–10 Sep):**
+
+| Model | PR-AUC | ROC-AUC | Precision top 1% | Recall top 1% |
+|---|---|---|---|---|
+| Rule baseline (new payee AND amount > 3x mean) | 0.008 | 0.555 | 0.050 | 0.441 |
+| Logistic regression (B features) | 0.018 | 0.937 | 0.019 | 0.170 |
+| XGBoost A (with payment format) | 0.366 | 0.975 | 0.076 | 0.676 |
+| XGBoost B (no payment format, DEPLOYED) | 0.346 | 0.956 | 0.074 | 0.653 |
+
+Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, logistic regression 3.7 s, scoring 1.2 s).
+
+**Tests** (`make test`, exit code 0): analytics 230 passed, backend 1, frontend 1.
+- TC5 temporal leakage: 200 transactions recomputed on data with everything from their minute onwards deleted → identical; an injected future leak was confirmed to fail it.
+- TC14 SHAP additivity on 200 transactions (< 1e-4; score = sigmoid(margin)); reasons cite existing tx_ids. TC6: 3.3% of ordinary large/new-payee payments in the top 1% (pass).
+- Feature semantics on a synthetic case; every feature has a reason template; risk scores change nothing in any benchmark trace except the evidence checklist; every non-self transaction scored, no self-transfer scored; `/risk/explain` statuses, limits and 503.
+- Found and fixed during M5: the first trained model saved all trees, so SHAP additivity failed (error about 1.2); the model now keeps only the trees up to the best iteration.
+- Latency re-measured with the risk check in each trace: p50 8.5 ms, p95 29.7 ms.

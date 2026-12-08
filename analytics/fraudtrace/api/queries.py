@@ -4,26 +4,45 @@ Ground-truth safety (FR14): every query lists its columns explicitly. `is_launde
 selected, and the attempts tables are never read here.
 """
 from fraudtrace.api.schemas import AccountSummary, SearchFilters, TransactionRecord
+from fraudtrace.risk.explain import has_table
 from fraudtrace.tracing.timefmt import iso_from_minutes
 
-RECORD_COLUMNS = ("tx_id, ts_min, from_bank, from_account, from_key, to_bank, to_account, to_key, "
-                  "amount_paid, payment_currency, amount_received, receiving_currency, payment_format, "
-                  "amount_usd, is_self")
+RECORD_COLUMNS = ("t.tx_id, t.ts_min, t.from_bank, t.from_account, t.from_key, t.to_bank, t.to_account, t.to_key, "
+                  "t.amount_paid, t.payment_currency, t.amount_received, t.receiving_currency, t.payment_format, "
+                  "t.amount_usd, t.is_self")
 
 
-def record(row) -> TransactionRecord:
+def scored(con) -> bool:
+    return has_table(con, "tx_scores")
+
+
+def record_select(con) -> str:
+    """SELECT ... FROM transactions t, with the risk score if the model has been trained."""
+    if scored(con):
+        return f"SELECT {RECORD_COLUMNS}, s.score, s.model_version FROM transactions t LEFT JOIN tx_scores s USING (tx_id)"
+    return f"SELECT {RECORD_COLUMNS}, NULL, NULL FROM transactions t"
+
+
+def record(row, model_trained: bool) -> TransactionRecord:
     (tx_id, ts_min, from_bank, from_account, from_key, to_bank, to_account, to_key,
-     amount_paid, pay_cur, amount_received, recv_cur, fmt, amount_usd, is_self) = row
+     amount_paid, pay_cur, amount_received, recv_cur, fmt, amount_usd, is_self, score, version) = row
+    if score is not None:
+        status = "SCORED"
+    elif is_self and model_trained:
+        status = "NOT_SCORED_SELF_TRANSFER"         # D42: self-transfers are never scored
+    else:
+        status = "NOT_AVAILABLE"
     return TransactionRecord(
         tx_id=tx_id, ts=iso_from_minutes(ts_min), from_bank=from_bank, from_account=from_account,
         from_key=from_key, to_bank=to_bank, to_account=to_account, to_key=to_key,
         amount_paid=amount_paid, payment_currency=pay_cur, amount_received=amount_received,
-        receiving_currency=recv_cur, payment_format=fmt, amount_usd=amount_usd, is_self_transfer=is_self)
+        receiving_currency=recv_cur, payment_format=fmt, amount_usd=amount_usd, is_self_transfer=is_self,
+        risk_score=score, risk_score_status=status, risk_model_version=version)
 
 
 def transaction(con, tx_id: int):
-    row = con.execute(f"SELECT {RECORD_COLUMNS} FROM transactions WHERE tx_id = ?", [tx_id]).fetchone()
-    return record(row) if row else None
+    row = con.execute(f"{record_select(con)} WHERE t.tx_id = ?", [tx_id]).fetchone()
+    return record(row, scored(con)) if row else None
 
 
 def search(con, f: SearchFilters, limit: int, offset: int) -> tuple:
@@ -45,10 +64,11 @@ def search(con, f: SearchFilters, limit: int, offset: int) -> tuple:
             where.append(clause)
             args.append(value)
     condition = " AND ".join(where) or "TRUE"
-    total, = con.execute(f"SELECT count(*) FROM transactions WHERE {condition}", args).fetchone()
-    rows = con.execute(f"SELECT {RECORD_COLUMNS} FROM transactions WHERE {condition} "
-                       f"ORDER BY ts_min, tx_id LIMIT ? OFFSET ?", args + [limit, offset]).fetchall()
-    return total, [record(r) for r in rows]
+    total, = con.execute(f"SELECT count(*) FROM transactions t WHERE {condition}", args).fetchone()
+    rows = con.execute(f"{record_select(con)} WHERE {condition} "
+                       f"ORDER BY t.ts_min, t.tx_id LIMIT ? OFFSET ?", args + [limit, offset]).fetchall()
+    trained = scored(con)
+    return total, [record(r, trained) for r in rows]
 
 
 def account_summary(con, account_key: str):
