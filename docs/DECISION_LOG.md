@@ -252,5 +252,16 @@ New counts on HI-Small:
 
 Seed (re-made; the 30 positives are still all `inflow_ge_first`): positives whose hop-1 account sends money back to the victim, at default parameters: 12/30 before → **0/30** now; 2/30 traces still stay at one account (the receiver keeps the money in the window). The FAN-OUT effect numbers in D38 were measured under the old rule; E2 re-measures under this one.
 
+## D47 Frontend details (M7) — DECIDED (8 Dec 2026)
+- **Graph:** cytoscape-dagre, left to right by hop. Node size ~ √(held attributed USD); edge width ~ √(attributed USD); edge colour = risk band of the transaction (display bands low < 0.3, medium 0.3–0.7, high > 0.7, grey = no score); exits are dashed and aggregated per (account, exit type) into one marker; money returned to the victim is a dashed violet edge back to the victim node. Above 300 nodes the 150 accounts with the most attributed money stay visible and the rest are grouped under their nearest visible ancestor ("+N smaller branches", click to expand); the grouped edges keep the money totals. The legend is always shown. Values in `frontend/src/config.ts`.
+- **Selected item** loads the original record through `GET /api/transactions/{id}` (both currencies, format) and shows observed = attributed + unattributed + unresolved as a stacked bar.
+- **Risk:** loaded per run (`POST /api/traces/{id}/risk`); used only for colours and the Risk tab. With no model or no score the UI says NOT AVAILABLE, never 0.
+- **Queue date filter not built:** `GET /api/cases` (02 §5, M6) has no date parameter; the queue sorts by date instead. Add it with the backend if the examiners ask.
+- **Message tab deferred** to M11 (O1 is optional); the evidence checklist already shows "Victim-supplied message: NOT AVAILABLE".
+- **Generate report** button is shown but disabled until M8; the Reports page (S5) is a placeholder.
+- **Playwright smoke test** written now (the user asked for it in M7; 07_ROADMAP lists it under M9). It runs against the real stack and writes one note and one decision to the first case in the queue each run (notes are append-only); `make seed` on a fresh database gives clean demo data.
+- **Wording guard:** a Vitest test scans every UI source file for guilt words and label field names.
+- The JWT is kept in `sessionStorage` (cleared when the tab closes); a 401 sends the user back to the login page.
+
 ## OPEN
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

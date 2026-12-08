@@ -155,3 +155,13 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 - Smoke test against the real service: search → case → trace → sensitivity → risk, all validated and stored.
 - Bugs found and fixed while testing: (1) a stale Bearer token blocked login (401 before login ran); (2) the JDK HTTP client's h2c upgrade made uvicorn drop POST bodies (only the real-service test showed it); (3) the risk cache key could be reused after a database reset.
 - Open question **O-E** (DECISION_LOG): 14 of the 30 seed "victims" are themselves accounts of other attempts; one demo case ends at hop 1 as "returned to victim". Needs a decision before E2.
+
+## D46 + M7 Frontend — done (8 Dec 2026)
+
+**Before M7 (D46, closes O-E):** victim payments now come only from senders that belong to no attempt (and are not laundering-labelled). Rule counts on HI-Small: inflow_ge_first 113, inflow_largest 151, fallback_start 106 (per typology in D46). Seed re-made: hop-1 accounts sending money back to the victim 12/30 → **0/30**.
+
+**Built** (`frontend/`, React 19 + TypeScript + Vite + Tailwind 4 + Cytoscape/dagre, details in D47)
+- S1 login · S2 case queue (status/origin filters, sort by risk or date, pages) · S3 new case (transaction search → create) · S4 case workspace · S5 reports (placeholder until M8) · S6 admin users + audit log (admins only).
+- Workspace: parameters with allowed ranges + run history (`?run=`), elapsed-time spinner; graph (dagre LR, size = held, width = attributed, colour = risk band, dashed exits, violet returns, legend, top-150 + grouping above 300 nodes, click to expand); evidence tabs Summary / Selected item (full original record, amount split, risk + 3 reasons, account details) / Patterns (highlight, "leads, not proof") / Risk (supporting evidence only) / Assumptions (parameters, assumptions, limitations, versions); sensitivity table (3 methods + range); fund-flow timeline; append-only notes; decision form with history; truncated-trace and service-down banners.
+
+**Tests** (`make test`, exit 0): analytics 237, backend 39, frontend **45** (EvidencePanel 7, DecisionForm 5, graph model 4, wording guard over every source file, App). `make test-e2e`: Playwright smoke test login → open case → run trace → graph renders → add note → decision → reload shows both, passes on the real stack (repeatable).

@@ -40,7 +40,7 @@ define not_yet
 endef
 
 .PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
-        test test-analytics test-backend test-frontend benchmark-keys \
+        test test-analytics test-backend test-frontend test-e2e benchmark-keys \
         db-setup data verify-data trace openapi latency train seed eval run-analytics run-backend run-frontend
 
 help: ## List the available commands
@@ -83,6 +83,9 @@ test-backend: ## mvn test (JUnit)
 
 test-frontend: ## npm test (Vitest)
 	$(NPM) test
+
+test-e2e: ## Playwright smoke test on the real stack; needs run-analytics + run-backend (M7)
+	$(NPM) run test:e2e
 
 benchmark-keys: ## Regenerate benchmark/cases/*.json with the reference tracer
 	$(PY) $(ROOT)/benchmark/reference/make_cases.py

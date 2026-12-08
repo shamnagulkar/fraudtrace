@@ -19,6 +19,9 @@ Final-year B.Tech project, VPKBIET Baramati (SPPU), 2026–27. The specification
 | | JWT (Spring's Nimbus JOSE) · WireMock (tests) | 9.37.4 · 3.13.2 | 〃 · pinned in `backend/pom.xml` |
 | Frontend | Node.js · npm | 26.14.0 (LTS) · 11.21.3 | Homebrew `node` / nvm (`.nvmrc`) |
 | | React · TypeScript · Vite · Vitest | 19.3.1 · 7.0.2 · 8.4.1 · 5.1.2 | `make setup` (npm, `frontend/package-lock.json`) |
+| | React Router · TanStack Query · Tailwind CSS | 8.5.3 · 5.108.6 · 4.3.5 | `make setup` |
+| | Cytoscape.js · cytoscape-dagre | 3.35.0 · 4.1.0 | `make setup` |
+| | Testing Library · jsdom · Playwright | 16.3.3 · 31.0.1 · 1.65.2 | `make setup`; browser once: `cd frontend && npx playwright install chromium` |
 | Database | MySQL | 8.4.13 LTS (macOS) · 8.0.x (Ubuntu 24.04) | Homebrew `mysql@8.4` / apt `mysql-server` |
 
 Libraries for later milestones (OpenPDF, Tailwind CSS, Cytoscape.js, …) are added and pinned in the milestone that needs them.
@@ -100,7 +103,8 @@ Run `make help` for the full list.
 | `make benchmark-keys` | regenerate `benchmark/cases/*.json` with the reference tracer | M0 |
 | `make db-setup` | create the MySQL databases `fraudtrace`, `fraudtrace_test` and the app user (asks for the root password if root has one) | M6 |
 | `make run-backend` | Spring Boot API on 127.0.0.1:8080 (needs MySQL; reads `.env`); creates users admin/inv1/inv2 on first start | M0, M6 |
-| `make run-frontend` | Vite dev server on port 5173 | M0 (template page) |
+| `make run-frontend` | the web app on http://localhost:5173 (needs run-analytics + run-backend); sign in as `inv1` / `SEED_INV1_PASSWORD` from `.env` | M0, M7 |
+| `make test-e2e` | Playwright smoke test (login → case → trace → graph → note → decision) on the real stack; needs all 3 services (it starts Vite itself if needed) | M7 |
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |
