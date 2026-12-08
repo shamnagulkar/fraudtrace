@@ -44,8 +44,10 @@ def reason_text(feature: str, value, tx: dict) -> str:
         return ("The sender has not received any money earlier in the data." if missing(v)
                 else f"Sent {duration(v)} after the account received funds.")
     if feature == "sender_account_age_min":
-        return ("This is the sender's first transaction in the data." if v == 0
-                else f"The sender was first seen {duration(v)} earlier.")
+        # Time since the sender's first transaction IN THIS DATASET (it starts on 1 Sep 2022),
+        # not the real age of the account (D43).
+        return ("This is the sender's first transaction in this dataset." if v == 0
+                else f"The sender's first transaction in this dataset was {duration(v)} earlier.")
     if feature == "hour_of_day":
         return f"Sent between {int(v):02d}:00 and {int(v):02d}:59."
     if feature == "cross_bank":

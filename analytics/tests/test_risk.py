@@ -240,3 +240,11 @@ def test_trace_evidence_reports_risk_scores(con):
     result = trace(store_mod.TransactionStore(con), TraceParams(source_tx_id=source))
     check = next(c for c in result.evidence_completeness.checks if c.name == "Risk scores available")
     assert check.status == "YES" and risk.deployed_model_info(con)["model_version"] in check.detail
+
+
+def test_account_age_reason_says_it_is_relative_to_the_dataset():
+    """D43: the feature is time since the sender's first transaction in the dataset, not real age."""
+    tx = {"amount_usd": 1.0, "payment_currency": "US Dollar", "receiving_currency": "US Dollar", "payment_format": "ACH"}
+    assert reason_text("sender_account_age_min", 7.5 * 1440, tx) == \
+        "The sender's first transaction in this dataset was 7.5 days earlier."
+    assert reason_text("sender_account_age_min", 0, tx) == "This is the sender's first transaction in this dataset."

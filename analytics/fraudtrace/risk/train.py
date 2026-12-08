@@ -4,7 +4,8 @@ Steps
   1. Build tx_features in DuckDB (risk/features.py: strictly earlier, non-self transactions).
   2. Split by time (R5): train 1-6 Sep, validation 7-8 Sep, test 9-10 Sep. Label = is_laundering.
   3. Fit: XGBoost variant A (with payment format), XGBoost variant B (without; DEPLOYED),
-     logistic regression (B features), and the rule baseline. XGBoost: tree_method=hist,
+     XGBoost B2 (B without sender_account_age_min; comparison, D43), logistic regression
+     (B features), and the rule baseline. XGBoost: tree_method=hist,
      scale_pos_weight = negatives/positives, early stopping on validation PR-AUC, small grid.
   4. Test metrics for all 4 on 9-10 Sep. Leakage guard: if any test PR-AUC > 0.9, STOP before
      storing anything (a score that good on this data would mean the future leaked in).
@@ -28,7 +29,7 @@ from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 from fraudtrace import config
 from fraudtrace.risk import explain as explain_mod
-from fraudtrace.risk.features import (FEATURES_A, FEATURES_B, NUMERIC_FEATURES, build_tx_features,
+from fraudtrace.risk.features import (FEATURES_A, FEATURES_B, FEATURES_B2, build_tx_features,
                                       open_for_build)
 
 MODEL_FILE = "risk_model_B.json"
@@ -215,6 +216,9 @@ def main() -> int:
     model_b, grid_b = fit_xgboost(train, valid, FEATURES_B)
     timings["xgboost_B_grid_s"] = round(time.perf_counter() - t, 1)
     t = time.perf_counter()
+    model_b2, grid_b2 = fit_xgboost(train, valid, FEATURES_B2)
+    timings["xgboost_B2_grid_s"] = round(time.perf_counter() - t, 1)
+    t = time.perf_counter()
     logreg = fit_logistic(train, FEATURES_B)
     timings["logistic_regression_s"] = round(time.perf_counter() - t, 1)
 
@@ -223,6 +227,7 @@ def main() -> int:
         "Logistic regression (B features)": logreg.predict_proba(test[FEATURES_B].to_numpy())[:, 1],
         "XGBoost A (with payment format)": model_a.predict_proba(test[FEATURES_A])[:, 1],
         "XGBoost B (no payment format, DEPLOYED)": model_b.predict_proba(test[FEATURES_B])[:, 1],
+        "XGBoost B2 (B without sender_account_age_min)": model_b2.predict_proba(test[FEATURES_B2])[:, 1],
     }
     results = {name: metrics(test, s) for name, s in scores.items()}
     print(markdown_table(results), flush=True)
@@ -231,7 +236,7 @@ def main() -> int:
     report = {"what": "Risk model test metrics, 9-10 Sep (synthetic IBM AML HI-Small data)",
               "data_version": data_version, "split": {"train": config.RISK_TRAIN_DAYS, "valid": config.RISK_VALID_DAYS,
                                                        "test": config.RISK_TEST_DAYS},
-              "test_metrics": results, "grid_A": grid_a, "grid_B": grid_b}
+              "test_metrics": results, "grid_A": grid_a, "grid_B": grid_b, "grid_B2": grid_b2}
     too_good = {n: m["pr_auc"] for n, m in results.items() if m["pr_auc"] > config.RISK_LEAKAGE_GUARD_PR_AUC}
     if too_good:
         report["status"] = "STOPPED_LEAKAGE_GUARD"

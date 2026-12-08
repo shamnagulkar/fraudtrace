@@ -41,7 +41,7 @@ endef
 
 .PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend benchmark-keys \
-        data verify-data trace openapi latency train seed eval run-analytics run-backend run-frontend
+        db-setup data verify-data trace openapi latency train seed eval run-analytics run-backend run-frontend
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -86,6 +86,9 @@ test-frontend: ## npm test (Vitest)
 
 benchmark-keys: ## Regenerate benchmark/cases/*.json with the reference tracer
 	$(PY) $(ROOT)/benchmark/reference/make_cases.py
+
+db-setup: ## Create MySQL databases fraudtrace + fraudtrace_test and the app user (asks for the root password) (M6)
+	MYSQL_BIN=$(MYSQL_BIN) $(ROOT)/scripts/setup_mysql.sh
 
 # --- Later milestones -----------------------------------------------------------
 data: ## Build data/processed/fraudtrace.duckdb from data/raw, then verify it (M1)

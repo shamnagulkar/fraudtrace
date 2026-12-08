@@ -29,6 +29,9 @@ PAYMENT_FORMATS = ["ACH", "Bitcoin", "Cash", "Cheque", "Credit Card", "Reinvestm
 FORMAT_FEATURES = [f"format_{f.lower().replace(' ', '_')}" for f in PAYMENT_FORMATS]
 FEATURES_B = NUMERIC_FEATURES                           # deployed model: no payment format
 FEATURES_A = NUMERIC_FEATURES + FORMAT_FEATURES         # comparison only (ACH artefact)
+# Comparison only (D43): B without sender_account_age_min, which measures time since the dataset
+# start (1 Sep), not real account age. Without it PR-AUC drops from 0.35 to 0.13, so B stays deployed.
+FEATURES_B2 = [f for f in NUMERIC_FEATURES if f != "sender_account_age_min"]
 
 EARLIER = "RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING"   # every earlier minute
 DAY_BEFORE = "RANGE BETWEEN 1440 PRECEDING AND 1 PRECEDING"     # [t - 24 h, t - 1 min]
