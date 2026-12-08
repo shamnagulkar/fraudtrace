@@ -8,7 +8,9 @@ we pick a payment that brought money INTO the attempt:
 
   entry account = the sender of the attempt's earliest transaction ("start", by (ts_min, tx_id))
   look-back     = non-self payments into the entry account in the 120 h before the start
-                  (strictly before the start's position)
+                  (strictly before the start's position) that are NOT laundering-labelled and whose
+                  SENDER is an account of NO attempt (O-E: otherwise the "victim" is often another
+                  network's mule, and money it gets back ends the trace at hop 1)
   1. inflow_ge_first : the LATEST look-back payment with amount_usd >= the start's amount_usd
   2. inflow_largest  : otherwise the LARGEST look-back payment (ties: the latest)
   3. fallback_start  : otherwise the start itself (the entry account then plays the victim)
@@ -33,16 +35,29 @@ class VictimPayment(NamedTuple):
     rule: str                    # one of RULES
 
 
-def victim_payment(con, attempt_id: int) -> VictimPayment:
+def attempt_accounts(con) -> set:
+    """Every account that sends or receives at least one transaction of any attempt (ground truth)."""
+    return {r[0] for r in con.execute("""
+        SELECT t.from_key FROM attempt_transactions a JOIN transactions t USING (tx_id)
+        UNION SELECT t.to_key FROM attempt_transactions a JOIN transactions t USING (tx_id)""").fetchall()}
+
+
+def victim_payment(con, attempt_id: int, in_attempts: set = None) -> VictimPayment:
+    """`in_attempts` = attempt_accounts(con); pass it when calling for many attempts."""
+    if in_attempts is None:
+        in_attempts = attempt_accounts(con)
     start_tx, ts_min, entry, start_usd = con.execute("""
         SELECT a.start_tx_id, t.ts_min, t.from_key, t.amount_usd
         FROM attempts a JOIN transactions t ON t.tx_id = a.start_tx_id
         WHERE a.attempt_id = ?""", [attempt_id]).fetchone()
     # in_edges holds only non-self transactions. Look-back: [start - 120 h, start position).
-    lookback = con.execute("""
-        SELECT tx_id, ts_min, amount_usd FROM in_edges
-        WHERE acct = ? AND ts_min >= ? AND (ts_min < ? OR (ts_min = ? AND tx_id < ?))""",
+    rows = con.execute("""
+        SELECT e.tx_id, e.ts_min, e.amount_usd, t.from_key, t.is_laundering FROM in_edges e
+        JOIN transactions t USING (tx_id)
+        WHERE e.acct = ? AND e.ts_min >= ? AND (e.ts_min < ? OR (e.ts_min = ? AND e.tx_id < ?))""",
         [entry, ts_min - LOOKBACK_MIN, ts_min, ts_min, start_tx]).fetchall()
+    # O-E: a plausible victim is an ordinary account: not in any attempt, payment not laundering
+    lookback = [r[:3] for r in rows if r[4] == 0 and r[3] not in in_attempts]
 
     big_enough = [r for r in lookback if r[2] >= start_usd]
     if big_enough:
@@ -56,4 +71,5 @@ def victim_payment(con, attempt_id: int) -> VictimPayment:
 
 def all_victim_payments(con) -> list:
     ids = [r[0] for r in con.execute("SELECT attempt_id FROM attempts ORDER BY attempt_id").fetchall()]
-    return [victim_payment(con, i) for i in ids]
+    in_attempts = attempt_accounts(con)
+    return [victim_payment(con, i, in_attempts) for i in ids]

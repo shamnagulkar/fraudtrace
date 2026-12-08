@@ -93,11 +93,11 @@ Build with DuckDB SQL directly from CSV (`read_csv` with `all_varchar=true`, the
 ## 7. Simulated complaints (`seed/make_seed_cases.py`)
 - **Simulated victim payment** (D38; `data/victim_payment.py`). This is a **simulation assumption**: the data has no victims, so for each attempt one payment that brought money into the attempt plays the victim's payment. One rule for every typology:
   - *entry account* = the sender of the attempt's earliest transaction (*start*, by `(ts_min, tx_id)`);
-  - *look-back* = non-self payments into the entry account in the 120 h before the start (from `start − 120 h`, strictly before the start's position);
+  - *look-back* = non-self payments into the entry account in the 120 h before the start (from `start − 120 h`, strictly before the start's position) that are not laundering-labelled and whose sender belongs to no attempt (D46);
   1. `inflow_ge_first`: the latest look-back payment with `amount_usd` ≥ the start's `amount_usd`;
   2. `inflow_largest`: otherwise the largest look-back payment (ties: the latest);
   3. `fallback_start`: otherwise the start itself (the entry account then plays the victim and is not traced).
-  The rule used is stored for every case. On HI-Small: 166 `inflow_ge_first`, 116 `inflow_largest`, 88 `fallback_start` (per typology in D38).
+  The rule used is stored for every case. On HI-Small: 113 `inflow_ge_first`, 151 `inflow_largest`, 106 `fallback_start` (per typology in D46).
 - 30 positive cases: the simulated victim payments of 30 named attempts, stratified across typologies (prefer FAN-OUT, SCATTER-GATHER, GATHER-SCATTER, STACK, CYCLE; include a few FAN-IN, BIPARTITE, RANDOM). The answer key records the rule used (`inflow_ge_first` / `inflow_largest` / `fallback_start`).
 - 10 negative controls: random non-self, non-laundering transactions whose accounts are in no attempt, each within ±20% amount and ±24 h of one positive (D45).
 - The output goes to the backend seed endpoint/SQL with `origin = SIMULATED_COMPLAINT` and a neutral complaint summary. The answer key goes **only** to `results/seed_answer_key.json`.

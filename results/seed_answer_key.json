@@ -14,147 +14,39 @@
   "cases": [
     {
       "kind": "POSITIVE",
-      "source_tx_id": 2456053,
-      "attempt_id": 189,
+      "source_tx_id": 2795974,
+      "attempt_id": 241,
       "typology": "SCATTER-GATHER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0119-812A09CF0",
-      "attempt_start_tx_id": 2830849,
+      "entry_account": "015231-80266F880",
+      "attempt_start_tx_id": 3463854,
       "case_ref": "FT-2026-0001"
     },
     {
       "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 4637121,
-      "paired_with_source_tx_id": 4063515,
+      "source_tx_id": 1341267,
+      "paired_with_source_tx_id": 1768991,
       "case_ref": "FT-2026-0002"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 1982464,
-      "attempt_id": 101,
+      "source_tx_id": 4777015,
+      "attempt_id": 370,
       "typology": "BIPARTITE",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "015231-80266F880",
-      "attempt_start_tx_id": 1998595,
+      "entry_account": "0222-812D127D0",
+      "attempt_start_tx_id": 5074249,
       "case_ref": "FT-2026-0003"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 2062979,
-      "attempt_id": 135,
+      "source_tx_id": 669362,
+      "attempt_id": 70,
       "typology": "SCATTER-GATHER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "023691-8021353D0",
-      "attempt_start_tx_id": 2230413,
+      "entry_account": "015231-80266F880",
+      "attempt_start_tx_id": 1692253,
       "case_ref": "FT-2026-0004"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 3086908,
-      "attempt_id": 230,
-      "typology": "CYCLE",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0123288-80C3B54A0",
-      "attempt_start_tx_id": 3342050,
-      "case_ref": "FT-2026-0005"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 1229276,
-      "attempt_id": 171,
-      "typology": "GATHER-SCATTER",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "023691-8021353D0",
-      "attempt_start_tx_id": 2616584,
-      "case_ref": "FT-2026-0006"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 588624,
-      "paired_with_source_tx_id": 1229276,
-      "case_ref": "FT-2026-0007"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 4795917,
-      "attempt_id": 363,
-      "typology": "STACK",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "023691-8021353D0",
-      "attempt_start_tx_id": 5039884,
-      "case_ref": "FT-2026-0008"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 2604042,
-      "attempt_id": 211,
-      "typology": "FAN-IN",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "008623-80777E5C0",
-      "attempt_start_tx_id": 3123392,
-      "case_ref": "FT-2026-0009"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 2061230,
-      "attempt_id": 224,
-      "typology": "FAN-OUT",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0119-812A09CF0",
-      "attempt_start_tx_id": 3273371,
-      "case_ref": "FT-2026-0010"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 4439896,
-      "paired_with_source_tx_id": 4835525,
-      "case_ref": "FT-2026-0011"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 1746506,
-      "attempt_id": 85,
-      "typology": "FAN-OUT",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0148350-811FFF630",
-      "attempt_start_tx_id": 1904417,
-      "case_ref": "FT-2026-0012"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 2830849,
-      "attempt_id": 200,
-      "typology": "FAN-OUT",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0049365-812A09D40",
-      "attempt_start_tx_id": 2986783,
-      "case_ref": "FT-2026-0013"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 1610691,
-      "attempt_id": 142,
-      "typology": "STACK",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "008798-8056D0240",
-      "attempt_start_tx_id": 2248721,
-      "case_ref": "FT-2026-0014"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 4322924,
-      "attempt_id": 336,
-      "typology": "SCATTER-GATHER",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0050202-812D129C0",
-      "attempt_start_tx_id": 4908906,
-      "case_ref": "FT-2026-0015"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 3996092,
-      "paired_with_source_tx_id": 4322924,
-      "case_ref": "FT-2026-0016"
     },
     {
       "kind": "POSITIVE",
@@ -164,6 +56,114 @@
       "victim_payment_rule": "inflow_ge_first",
       "entry_account": "015231-80266F880",
       "attempt_start_tx_id": 3780590,
+      "case_ref": "FT-2026-0005"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 4063515,
+      "attempt_id": 322,
+      "typology": "GATHER-SCATTER",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "015231-80266F880",
+      "attempt_start_tx_id": 4756603,
+      "case_ref": "FT-2026-0006"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 3910516,
+      "paired_with_source_tx_id": 4063515,
+      "case_ref": "FT-2026-0007"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1610691,
+      "attempt_id": 142,
+      "typology": "STACK",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "008798-8056D0240",
+      "attempt_start_tx_id": 2248721,
+      "case_ref": "FT-2026-0008"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 2909084,
+      "attempt_id": 209,
+      "typology": "FAN-IN",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0148350-812D0C3C0",
+      "attempt_start_tx_id": 3084284,
+      "case_ref": "FT-2026-0009"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1746506,
+      "attempt_id": 85,
+      "typology": "FAN-OUT",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0148350-811FFF630",
+      "attempt_start_tx_id": 1904417,
+      "case_ref": "FT-2026-0010"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 4123801,
+      "paired_with_source_tx_id": 4723577,
+      "case_ref": "FT-2026-0011"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1392776,
+      "attempt_id": 71,
+      "typology": "FAN-OUT",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0148350-812D0C3C0",
+      "attempt_start_tx_id": 1731567,
+      "case_ref": "FT-2026-0012"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 695391,
+      "attempt_id": 200,
+      "typology": "FAN-OUT",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0049365-812A09D40",
+      "attempt_start_tx_id": 2986783,
+      "case_ref": "FT-2026-0013"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1129999,
+      "attempt_id": 198,
+      "typology": "STACK",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "003881-80806B1D0",
+      "attempt_start_tx_id": 2947908,
+      "case_ref": "FT-2026-0014"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1226798,
+      "attempt_id": 109,
+      "typology": "SCATTER-GATHER",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0012979-80D9A9270",
+      "attempt_start_tx_id": 2044874,
+      "case_ref": "FT-2026-0015"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 1166288,
+      "paired_with_source_tx_id": 1226798,
+      "case_ref": "FT-2026-0016"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 2146806,
+      "attempt_id": 131,
+      "typology": "CYCLE",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0010441-80B964800",
+      "attempt_start_tx_id": 2204225,
       "case_ref": "FT-2026-0017"
     },
     {
@@ -178,83 +178,35 @@
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 619283,
-      "attempt_id": 70,
+      "source_tx_id": 4322924,
+      "attempt_id": 336,
       "typology": "SCATTER-GATHER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "015231-80266F880",
-      "attempt_start_tx_id": 1692253,
+      "entry_account": "0050202-812D129C0",
+      "attempt_start_tx_id": 4908906,
       "case_ref": "FT-2026-0019"
     },
     {
       "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 1866997,
-      "paired_with_source_tx_id": 1760323,
+      "source_tx_id": 2513109,
+      "paired_with_source_tx_id": 2938452,
       "case_ref": "FT-2026-0020"
     },
     {
       "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 727913,
-      "paired_with_source_tx_id": 695391,
+      "source_tx_id": 2996349,
+      "paired_with_source_tx_id": 2604042,
       "case_ref": "FT-2026-0021"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 1760323,
-      "attempt_id": 149,
+      "source_tx_id": 2938452,
+      "attempt_id": 235,
       "typology": "STACK",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0134920-80CE3BE30",
-      "attempt_start_tx_id": 2319261,
+      "entry_account": "0222-812D127D0",
+      "attempt_start_tx_id": 3411040,
       "case_ref": "FT-2026-0022"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 2136585,
-      "attempt_id": 280,
-      "typology": "RANDOM",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0249176-812A70ED0",
-      "attempt_start_tx_id": 4059217,
-      "case_ref": "FT-2026-0023"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 4063515,
-      "attempt_id": 267,
-      "typology": "BIPARTITE",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "015231-80266F880",
-      "attempt_start_tx_id": 3838865,
-      "case_ref": "FT-2026-0024"
-    },
-    {
-      "kind": "POSITIVE",
-      "source_tx_id": 1392744,
-      "attempt_id": 69,
-      "typology": "CYCLE",
-      "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0119-812A09CF0",
-      "attempt_start_tx_id": 1685587,
-      "case_ref": "FT-2026-0025"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 1438878,
-      "paired_with_source_tx_id": 1129999,
-      "case_ref": "FT-2026-0026"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 410923,
-      "paired_with_source_tx_id": 619283,
-      "case_ref": "FT-2026-0027"
-    },
-    {
-      "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 1219562,
-      "paired_with_source_tx_id": 1746506,
-      "case_ref": "FT-2026-0028"
     },
     {
       "kind": "POSITIVE",
@@ -264,7 +216,17 @@
       "victim_payment_rule": "inflow_ge_first",
       "entry_account": "015231-80266F880",
       "attempt_start_tx_id": 5003718,
-      "case_ref": "FT-2026-0029"
+      "case_ref": "FT-2026-0023"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 1768991,
+      "attempt_id": 101,
+      "typology": "BIPARTITE",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "015231-80266F880",
+      "attempt_start_tx_id": 1998595,
+      "case_ref": "FT-2026-0024"
     },
     {
       "kind": "POSITIVE",
@@ -274,26 +236,64 @@
       "victim_payment_rule": "inflow_ge_first",
       "entry_account": "0050202-812D129C0",
       "attempt_start_tx_id": 2020679,
+      "case_ref": "FT-2026-0025"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 1214335,
+      "paired_with_source_tx_id": 1760323,
+      "case_ref": "FT-2026-0026"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 4858719,
+      "paired_with_source_tx_id": 4322924,
+      "case_ref": "FT-2026-0027"
+    },
+    {
+      "kind": "NEGATIVE_CONTROL",
+      "source_tx_id": 1033924,
+      "paired_with_source_tx_id": 1392776,
+      "case_ref": "FT-2026-0028"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 4723577,
+      "attempt_id": 342,
+      "typology": "RANDOM",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0119-811DCA9B0",
+      "attempt_start_tx_id": 4929655,
+      "case_ref": "FT-2026-0029"
+    },
+    {
+      "kind": "POSITIVE",
+      "source_tx_id": 3086908,
+      "attempt_id": 230,
+      "typology": "CYCLE",
+      "victim_payment_rule": "inflow_ge_first",
+      "entry_account": "0123288-80C3B54A0",
+      "attempt_start_tx_id": 3342050,
       "case_ref": "FT-2026-0030"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 1226798,
-      "attempt_id": 109,
+      "source_tx_id": 1450694,
+      "attempt_id": 125,
       "typology": "SCATTER-GATHER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0012979-80D9A9270",
-      "attempt_start_tx_id": 2044874,
+      "entry_account": "0020486-807EF78D0",
+      "attempt_start_tx_id": 2172411,
       "case_ref": "FT-2026-0031"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 517753,
-      "attempt_id": 16,
+      "source_tx_id": 4644633,
+      "attempt_id": 331,
       "typology": "GATHER-SCATTER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "023-8001FE5D0",
-      "attempt_start_tx_id": 535663,
+      "entry_account": "021258-8038DE530",
+      "attempt_start_tx_id": 4856058,
       "case_ref": "FT-2026-0032"
     },
     {
@@ -308,38 +308,38 @@
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 2485804,
-      "attempt_id": 301,
+      "source_tx_id": 896261,
+      "attempt_id": 100,
       "typology": "GATHER-SCATTER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0049508-812A70E80",
-      "attempt_start_tx_id": 4456274,
+      "entry_account": "0119-811C597B0",
+      "attempt_start_tx_id": 1984627,
       "case_ref": "FT-2026-0034"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 1129999,
-      "attempt_id": 198,
+      "source_tx_id": 1760323,
+      "attempt_id": 149,
       "typology": "STACK",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "003881-80806B1D0",
-      "attempt_start_tx_id": 2947908,
+      "entry_account": "0134920-80CE3BE30",
+      "attempt_start_tx_id": 2319261,
       "case_ref": "FT-2026-0035"
     },
     {
       "kind": "NEGATIVE_CONTROL",
-      "source_tx_id": 1953521,
-      "paired_with_source_tx_id": 1982464,
+      "source_tx_id": 4735340,
+      "paired_with_source_tx_id": 4777015,
       "case_ref": "FT-2026-0036"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 3780591,
-      "attempt_id": 311,
+      "source_tx_id": 1470332,
+      "attempt_id": 187,
       "typology": "FAN-IN",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "015231-80266F880",
-      "attempt_start_tx_id": 4635781,
+      "entry_account": "01674-800906D70",
+      "attempt_start_tx_id": 2825548,
       "case_ref": "FT-2026-0037"
     },
     {
@@ -354,22 +354,22 @@
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 619281,
-      "attempt_id": 165,
+      "source_tx_id": 1499841,
+      "attempt_id": 119,
       "typology": "GATHER-SCATTER",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "023691-8021353D0",
-      "attempt_start_tx_id": 2538972,
+      "entry_account": "0223-811A4DBD0",
+      "attempt_start_tx_id": 2132644,
       "case_ref": "FT-2026-0039"
     },
     {
       "kind": "POSITIVE",
-      "source_tx_id": 695391,
-      "attempt_id": 161,
+      "source_tx_id": 2604042,
+      "attempt_id": 211,
       "typology": "FAN-IN",
       "victim_payment_rule": "inflow_ge_first",
-      "entry_account": "0049365-812A09D40",
-      "attempt_start_tx_id": 2456053,
+      "entry_account": "008623-80777E5C0",
+      "attempt_start_tx_id": 3123392,
       "case_ref": "FT-2026-0040"
     }
   ]

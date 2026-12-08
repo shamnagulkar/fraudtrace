@@ -136,7 +136,7 @@ Python 3.11.18; Java 21 LTS (OpenJDK 21.0.13); Maven 3.9.11 via the Maven wrappe
 - **Evidence completeness:** "Opening balances known" = NO if any UNEXPLAINED_SHORTFALL (Stage I TC13: missing history lowers completeness), else ESTIMATED (ESTIMATED mode) or ASSUMED_ZERO (ZERO mode). "All suspected funds followed" = NO if any money left at the hop limit, threshold or size cap (money returned to the victim counts as followed). "Risk scores available" = NOT_AVAILABLE until M5. The score counts YES and ESTIMATED, as in the 02 §6 example.
 - **Equivalence-test sources:** most money in this data stays within 1–2 accounts for 24 h, so a purely random source rarely tests anything. The 20 random sources (fixed seed) are therefore drawn from three groups: 8 transactions whose receiver passes money on within 24 h, 8 attempt starts, and 4 transactions into the 10 busiest sending hubs (before 11 Sep). A guard test requires at least 8 of the 20 to reach ≥ 3 accounts. Two extra attempt starts are also checked with the default 120 h window.
 
-## D38 Simulated victim payment for an attempt — DECIDED (7 Dec 2026), revised the same day (closes O-C.1 and O-D)
+## D38 Simulated victim payment for an attempt — DECIDED (7 Dec 2026), revised the same day (closes O-C.1 and O-D); look-back amended by D46
 A **simulation assumption** (the data has no victims); the evaluation and the report must call it that. Used by the seed cases (M6) and E2/E3 (M10); **the engine does not change**. Implemented in `data/victim_payment.py`; it reads ground truth, so the engine and the investigator API never call it.
 - entry account = the sender of the attempt's earliest transaction (*start*, by `(ts_min, tx_id)`);
 - look-back = non-self payments into the entry account from `start − 120 h` up to, strictly before, the start's position;
@@ -145,7 +145,7 @@ A **simulation assumption** (the data has no victims); the evaluation and the re
 
 Why: the first rule ("source = the attempt's earliest transaction") made the fan-out account the victim in FAN-OUT attempts (O-C.1). Its replacement ("the latest inflow, any size", O-D) often picked a payment too small to fund the attempt: median 10.5% of what the entry account then sent into the attempt. The amount condition prefers an inflow that could have funded the first attempt transfer; the 120 h look-back matches the default trace window.
 
-Counts on HI-Small:
+Counts on HI-Small (before D46; current counts in D46):
 
 | Typology | inflow_ge_first | inflow_largest | fallback_start | total |
 |---|---|---|---|---|
@@ -234,6 +234,23 @@ For E4: much of B's ranking power comes from "how long since the account first a
 - 10 negative controls: non-self, `is_laundering = 0`, neither account appears in any attempt, USD amount within ±20% and time within ±24 h of a positive (round robin over shuffled positives).
 - All 40 get the same neutral complaint sentence and are shuffled before creation, so case numbers reveal nothing. Answer key (kind, attempt, typology, D38 rule, entry account) only in `results/seed_answer_key.json`.
 
+## D46 Simulated victims are ordinary accounts — DECIDED (8 Dec 2026), closes O-E, amends D38
+Found in M6 (O-E): the D38 "victim" was often an account of another attempt (14 of 30 seed positives, 86 of 282 inflow-based victim payments), because the IBM mule accounts pay each other. Money sent back to such a "victim" ended the trace at hop 1 as `EXIT_RETURNED_TO_VICTIM` (D20). User decision: the look-back keeps only payments that are **not laundering-labelled** and whose **sender belongs to no attempt** (sends or receives no attempt transaction). The same 3-step order applies to those candidates; with none, `fallback_start`. Used for the seed cases and for E2/E3.
+New counts on HI-Small:
+
+| Typology | inflow_ge_first | inflow_largest | fallback_start | total |
+|---|---|---|---|---|
+| BIPARTITE | 22 | 13 | 14 | 49 |
+| CYCLE | 19 | 12 | 23 | 54 |
+| FAN-IN | 11 | 19 | 10 | 40 |
+| FAN-OUT | 12 | 25 | 11 | 48 |
+| GATHER-SCATTER | 7 | 29 | 15 | 51 |
+| RANDOM | 14 | 19 | 8 | 41 |
+| SCATTER-GATHER | 12 | 17 | 15 | 44 |
+| STACK | 16 | 17 | 10 | 43 |
+| All | 113 | 151 | 106 | 370 |
+
+Seed (re-made; the 30 positives are still all `inflow_ge_first`): positives whose hop-1 account sends money back to the victim, at default parameters: 12/30 before → **0/30** now; 2/30 traces still stay at one account (the receiver keeps the money in the window). The FAN-OUT effect numbers in D38 were measured under the old rule; E2 re-measures under this one.
+
 ## OPEN
-- **O-E** (found in M6) The D38 "victim" is often itself an account of another attempt: 14 of the 30 seed positives, 86 of the 282 inflow-based victim payments. The IBM mule accounts pay each other, so a "victim" can be another network's mule. Example: FT-2026-0003 (BIPARTITE): the entry account sends 14,755 USD back to the "victim" before its own attempt starts, so the trace ends at hop 1 with everything `EXIT_RETURNED_TO_VICTIM` (D20) and never reaches the attempt. Options: (a) keep as is and report it per case in E2/E3; (b) when choosing seed positives (and E2 sources), prefer victim payments whose sender is in no attempt; (c) also change D38 itself. Needs a user decision before E2 (M10); the seed can be re-made in seconds.
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

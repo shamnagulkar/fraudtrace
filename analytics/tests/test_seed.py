@@ -36,7 +36,7 @@ def test_thirty_positives_stratified_over_all_typologies_preferring_inflow_ge_fi
     for e in positives:
         counts[e["typology"]] = counts.get(e["typology"], 0) + 1
     assert counts == config.SEED_TYPOLOGY_QUOTA and len(counts) == 8
-    # every typology has >= 14 inflow_ge_first attempts (D38), so the preferred rule always suffices
+    # every typology has >= 7 inflow_ge_first attempts (D38 + O-E), so the preferred rule always suffices
     assert {e["victim_payment_rule"] for e in positives} == {"inflow_ge_first"}
     for e in positives:                       # the stored source really is the D38 victim payment
         vp = victim_payment(con, e["attempt_id"])

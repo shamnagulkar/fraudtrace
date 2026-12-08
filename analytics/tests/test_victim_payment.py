@@ -27,10 +27,26 @@ def tx(con, tx_id):
 
 
 def lookback(con, p):
-    """Non-self payments into the entry account in [start - 120 h, start position)."""
+    """Eligible payments into the entry account in [start - 120 h, start position): non-self,
+    not laundering, sender in no attempt (O-E). Written independently of the module (SQL only)."""
     ts, tid, *_ = tx(con, p.attempt_start_tx_id)
-    return con.execute("""SELECT tx_id, ts_min, amount_usd FROM in_edges WHERE acct = ? AND ts_min >= ?
-                          AND (ts_min, tx_id) < (?, ?)""", [p.entry_account, ts - LOOKBACK_MIN, ts, tid]).fetchall()
+    return con.execute("""
+        WITH acc AS (SELECT t.from_key AS k FROM attempt_transactions JOIN transactions t USING (tx_id)
+                     UNION SELECT t.to_key FROM attempt_transactions JOIN transactions t USING (tx_id))
+        SELECT t.tx_id, t.ts_min, t.amount_usd FROM transactions t
+        WHERE t.to_key = ? AND NOT t.is_self AND t.is_laundering = 0 AND t.ts_min >= ?
+          AND (t.ts_min, t.tx_id) < (?, ?) AND t.from_key NOT IN (SELECT k FROM acc)""",
+        [p.entry_account, ts - LOOKBACK_MIN, ts, tid]).fetchall()
+
+
+def test_inflow_sources_are_ordinary_payments_from_accounts_outside_every_attempt(con, payments):
+    """O-E: the simulated victim is never another network's account and the payment is not laundering."""
+    acc = {r[0] for r in con.execute("""SELECT t.from_key FROM attempt_transactions JOIN transactions t USING (tx_id)
+                                         UNION SELECT t.to_key FROM attempt_transactions JOIN transactions t USING (tx_id)""").fetchall()}
+    for p in [p for p in payments if p.rule != RULE_FALLBACK_START]:
+        frm, laundering = con.execute("SELECT from_key, is_laundering FROM transactions WHERE tx_id = ?",
+                                      [p.source_tx_id]).fetchone()
+        assert frm not in acc and laundering == 0
 
 
 def test_every_attempt_gets_one_source_and_a_rule(payments):
