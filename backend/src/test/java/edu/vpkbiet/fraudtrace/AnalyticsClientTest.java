@@ -124,7 +124,7 @@ class AnalyticsClientTest extends MockedAnalyticsTest {
     void nothingListeningIs503() {
         // A port where nothing listens: connection refused.
         FraudtraceProperties props = new FraudtraceProperties(null,
-                new FraudtraceProperties.Analytics("http://127.0.0.1:1", TEST_KEY, 500, 1000), null, null, null, 100, 500);
+                new FraudtraceProperties.Analytics("http://127.0.0.1:1", TEST_KEY, 500, 1000), null, null, null, null, 100, 500);
         AnalyticsClient client = new AnalyticsClient(props, new ObjectMapper());
         assertThatThrownBy(client::health).isInstanceOf(AnalyticsUnavailableException.class)
                 .hasMessageContaining("not reachable at http://127.0.0.1:1");

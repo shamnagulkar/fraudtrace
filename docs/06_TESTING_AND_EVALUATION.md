@@ -54,7 +54,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 ### 1.3 Backend tests (JUnit + Spring Boot Test + Testcontainers-MySQL or H2 in MySQL mode)
 - TC1: an investigator token on an admin endpoint → 403 + ACCESS_DENIED audited; expired/tampered JWT → 401.
 - TC4/TC16: report with no message → "NOT AVAILABLE"; report before a decision → "NOT REVIEWED"; no guilt wording.
-- TC17: open case → run trace → add note → generate report ⇒ exactly 4 matching audit rows with user and time. (Until M8: the 4th action is the decision; D44.)
+- TC17: open case → run trace → add note → generate report ⇒ exactly 4 matching audit rows with user and time (the test then adds a decision: a 5th row, DECISION_SET).
 - The analytics client is mocked with WireMock for unit tests. One end-to-end smoke test runs against the real service (skipped only when nothing listens on the analytics URL).
 - Backend label-leak test: no ground-truth column in MySQL, no such field in any backend class, none in any response of a full investigator + admin session; the analytics client refuses responses that contain one.
 - Tests use the MySQL database `fraudtrace_test` (D44).

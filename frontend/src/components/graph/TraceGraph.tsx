@@ -6,6 +6,8 @@ import type { GEdge, GraphModel } from './graphModel'
 
 cytoscape.use(dagre)
 
+const FIT_PADDING = 30
+
 export type GraphSelection = { kind: 'node'; id: string } | { kind: 'edge'; id: string } | null
 
 interface Props {
@@ -54,8 +56,11 @@ export default function TraceGraph({ model, selectedId, highlight, onSelect, onE
   useEffect(() => {
     if (!box.current) return
     const instance = cytoscape({ container: box.current, elements: elements(model), style: STYLE,
-      wheelSensitivity: 0.3, minZoom: 0.1, maxZoom: 3 })
-    instance.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 18, rankSep: 90, edgeSep: 6 } as cytoscape.LayoutOptions).run()
+      wheelSensitivity: 0.3, minZoom: 0.1, maxZoom: 1.6 })   // max zoom keeps a 2-node graph from filling the screen
+    // After every run the layout fits the whole graph into the box; a resize of the box fits it again.
+    instance.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 18, rankSep: 90, edgeSep: 6, fit: true, padding: FIT_PADDING } as cytoscape.LayoutOptions).run()
+    const observer = new ResizeObserver(() => { instance.resize(); instance.fit(undefined, FIT_PADDING) })
+    observer.observe(box.current)
     instance.on('tap', 'node', (ev) => {
       const d = ev.target.data()
       if (d.kind === 'group') handlers.current.onExpandGroup(d.members)
@@ -69,7 +74,7 @@ export default function TraceGraph({ model, selectedId, highlight, onSelect, onE
     })
     instance.on('mouseout', 'edge', () => setTip(null))
     cy.current = instance
-    return () => { instance.destroy(); cy.current = null }
+    return () => { observer.disconnect(); instance.destroy(); cy.current = null }
   }, [model])
 
   useEffect(() => {
@@ -85,13 +90,13 @@ export default function TraceGraph({ model, selectedId, highlight, onSelect, onE
       <div ref={box} className="h-full w-full" data-testid="trace-graph" data-node-count={model.nodes.length} />
       <div className="absolute right-2 top-2 flex gap-1">
         <button className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-50"
-          onClick={() => cy.current?.fit(undefined, 24)}>Fit</button>
+          onClick={() => cy.current?.fit(undefined, FIT_PADDING)}>Fit</button>
       </div>
       {tip && (
         <div className="pointer-events-none absolute z-10 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs shadow"
           style={{ left: tip.x + 12, top: tip.y + 12 }}>
-          <div className="font-medium text-slate-700">{tip.edge.txIds.length > 1 ? `${tip.edge.txIds.length} transactions` : `tx ${tip.edge.txIds[0]}`}</div>
-          <div className="text-slate-500">{dataTime(tip.edge.ts)}</div>
+          <div className="font-medium text-slate-700">{tip.edge.txIds.length > 1 ? `${tip.edge.txIds.length} transfers (click to list them)` : `tx ${tip.edge.txIds[0]}`}</div>
+          <div className="text-slate-500">{tip.edge.txIds.length > 1 ? 'first ' : ''}{dataTime(tip.edge.ts)}</div>
           <div>observed {usd(tip.edge.observed)} · attributed {usd(tip.edge.attributed)} USD</div>
         </div>
       )}

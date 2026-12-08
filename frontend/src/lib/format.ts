@@ -48,3 +48,18 @@ export const EXIT_LABEL: Record<string, string> = {
 
 /** Pattern types as plain words. */
 export const PATTERN_LABEL = (t: string) => t.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
+
+/** ISO codes for the dataset's currency names (03_DATA). Unknown names are shown as they are. */
+export const CURRENCY_CODE: Record<string, string> = {
+  'Australian Dollar': 'AUD', Bitcoin: 'BTC', 'Brazil Real': 'BRL', 'Canadian Dollar': 'CAD', Euro: 'EUR',
+  'Mexican Peso': 'MXN', Ruble: 'RUB', Rupee: 'INR', 'Saudi Riyal': 'SAR', Shekel: 'ILS', 'Swiss Franc': 'CHF',
+  'UK Pound': 'GBP', 'US Dollar': 'USD', Yen: 'JPY', Yuan: 'CNY',
+}
+
+/** "30,684.40 EUR (≈ 35,955.47 USD)"; just "35,955.47 USD" when the payment was in US dollars. */
+export function originalAmount(amount: number, currency: string, amountUsd: number): string {
+  const code = CURRENCY_CODE[currency] ?? currency
+  if (code === 'USD') return `${usd(amount)} USD`
+  const digits = code === 'BTC' ? { minimumFractionDigits: 2, maximumFractionDigits: 6 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+  return `${amount.toLocaleString('en-US', digits)} ${code} (≈ ${usd(amountUsd)} USD)`
+}

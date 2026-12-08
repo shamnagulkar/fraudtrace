@@ -9,7 +9,7 @@ function seedPassword(user: string): string {
   return line.slice(key.length).trim()
 }
 
-test('login → open case → run trace → graph renders → add note → record decision', async ({ page }) => {
+test('login → open case → run trace → graph renders → add note → record decision → report', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Username').fill('inv1')
   await page.getByLabel('Password').fill(seedPassword('inv1'))
@@ -48,4 +48,19 @@ test('login → open case → run trace → graph renders → add note → recor
   await expect(page.getByText(note)).toBeVisible()
   await expect(page.getByText(`E2E rationale ${stamp}`)).toBeVisible()
   await expect(page.getByText(/current ·/).locator('..').locator('..')).toContainText(`E2E rationale ${stamp}`)
+
+  // Graph checks from the review: one "where the money is now" box; the header shows the currency
+  await expect(page.getByRole('region', { name: 'Where the money is now' })).toBeVisible()
+  await expect(page.getByTestId('source-risk')).toContainText('Risk score')
+  await expect(page.getByTestId('reported-amount')).toContainText(/USD/)
+
+  // M8: generate a report for the run on screen; it is reviewed (a decision exists) and downloads as a PDF
+  await page.getByRole('button', { name: 'Generate report' }).click()
+  await expect(page.getByText(/Report generated for run #\d+\./)).toBeVisible()
+  const row = page.getByRole('row').filter({ hasText: 'Reviewed' }).first()
+  await expect(row).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), row.getByRole('button', { name: /Download report/ }).click()])
+  expect(download.suggestedFilename()).toMatch(/^FT-\d{4}-\d{4}_run\d+_.*\.pdf$/)
+  const pdf = await (await download.createReadStream()).toArray()
+  expect(Buffer.concat(pdf).subarray(0, 5).toString()).toBe('%PDF-')
 })

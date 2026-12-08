@@ -63,3 +63,22 @@ function safeJson(text: string): unknown {
     return { message: text }
   }
 }
+
+/** Downloads a file (e.g. a report PDF) with the JWT and hands it to the browser as a download. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const token = tokenStore.get()
+  const response = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) {
+    const text = await response.text()
+    throw new ApiError(response.status, messageOf(text ? safeJson(text) : null) ?? response.statusText)
+  }
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await response.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}

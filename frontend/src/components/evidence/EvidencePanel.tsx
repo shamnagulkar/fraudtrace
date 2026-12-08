@@ -127,7 +127,12 @@ function SelectedTab(p: EvidencePanelProps & { riskById: Map<number, RiskItem> }
     return <AccountDetail {...p} account={node.account!} />
   }
   const edge = model.edges.find((e) => e.id === selection.id)
-  if (!edge) return <Empty>Not in this graph.</Empty>
+  if (!edge) {
+    // one transfer of a merged edge, chosen in the timeline or the Risk tab
+    const txId = Number(selection.id.replace(/^tx:/, ''))
+    if (selection.id.startsWith('tx:') && model.edgeOfTx.has(txId)) return <TxDetail key={txId} {...p} txId={txId} />
+    return <Empty>Not in this graph.</Empty>
+  }
   return <EdgeDetail key={edge.id} {...p} edge={edge} />
 }
 
@@ -171,22 +176,24 @@ function EdgeDetail(p: EvidencePanelProps & { edge: GEdge; riskById: Map<number,
   if (focus !== null) {
     return (
       <>
-        {p.edge.txIds.length > 1 && <button className="mb-2 text-xs text-accent-700 hover:underline" onClick={() => setFocus(null)}>← all {p.edge.txIds.length} transactions</button>}
+        {p.edge.txIds.length > 1 && <button className="mb-2 text-xs text-accent-700 hover:underline" onClick={() => setFocus(null)}>← all {p.edge.txIds.length} transfers</button>}
         <TxDetail {...p} txId={focus} />
       </>
     )
   }
   const rows = p.edge.txIds.map((id) => p.run.result.edges.find((e) => e.tx_id === id) ?? p.run.result.exit_edges.find((e) => e.tx_id === id)!)
+    .sort((a, b) => a.ts.localeCompare(b.ts) || a.tx_id - b.tx_id)
   return (
-    <Section title={`${p.edge.txIds.length} transactions · ${usd(p.edge.attributed)} USD attributed`}>
+    <Section title={`${p.edge.txIds.length} transfers · ${usd(p.edge.attributed)} USD attributed`}>
       {p.edge.exitStatus && <p className="mb-2 text-slate-600">{EXIT_LABEL[p.edge.exitStatus]}: not followed further.</p>}
       <ul className="divide-y divide-slate-100">
         {rows.map((r) => (
           <li key={r.tx_id}>
-            <button className="flex w-full justify-between py-1 text-left hover:bg-slate-50" onClick={() => setFocus(r.tx_id)}>
+            <button className="flex w-full items-center justify-between gap-2 py-1 text-left hover:bg-slate-50" onClick={() => setFocus(r.tx_id)}>
               <span className="tabular-nums text-accent-700">tx {r.tx_id}</span>
               <span className="text-slate-500">{dataTime(r.ts)}</span>
               <span className="tabular-nums">{usd(r.attributed_usd)}</span>
+              <RiskBadge score={p.riskById.get(r.tx_id)?.score ?? null} status={p.riskById.get(r.tx_id)?.status} />
             </button>
           </li>
         ))}

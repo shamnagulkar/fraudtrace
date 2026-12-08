@@ -47,6 +47,20 @@ describe('DecisionForm', () => {
     expect(onSubmit).toHaveBeenLastCalledWith('NO_FURTHER_ACTION', 'Ordinary payment.', null)
   })
 
+  it('"Based on trace run" follows the run on screen, also after a new run', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const { rerender } = render(<DecisionForm runs={runs} currentRunId={5} history={[]} onSubmit={onSubmit} />)
+    expect(screen.getByLabelText('Based on trace run')).toHaveValue('5')
+    const newer: TraceRunSummary = { ...runs[0], id: 9 }
+    rerender(<DecisionForm runs={[newer, ...runs]} currentRunId={9} history={[]} onSubmit={onSubmit} />)
+    expect(screen.getByLabelText('Based on trace run')).toHaveValue('9')
+    await userEvent.selectOptions(screen.getByLabelText('Based on trace run'), '7')      // a deliberate choice is kept
+    rerender(<DecisionForm runs={[newer, ...runs]} currentRunId={9} history={[]} onSubmit={onSubmit} />)
+    expect(screen.getByLabelText('Based on trace run')).toHaveValue('7')
+    rerender(<DecisionForm runs={[newer, ...runs]} currentRunId={5} history={[]} onSubmit={onSubmit} />)
+    expect(screen.getByLabelText('Based on trace run')).toHaveValue('5')                 // showing another run resets it
+  })
+
   it('shows an error from the server and keeps the text', async () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('traceRunId 99 is not a trace run of this case'))
     render(<DecisionForm runs={runs} currentRunId={7} history={[]} onSubmit={onSubmit} />)

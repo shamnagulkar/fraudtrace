@@ -2,20 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { endpoints, type TraceParamsInput } from '../api/endpoints'
-import type { CaseDetail, SensitivityResponse, TraceRun, TraceRunSummary } from '../api/types'
+import type { CaseDetail, ReportDto, SensitivityResponse, TraceRun, TraceRunSummary } from '../api/types'
+import ReportsTable from '../components/ReportsTable'
 import { useAuth } from '../auth/AuthContext'
 import EvidencePanel from '../components/evidence/EvidencePanel'
 import Legend from '../components/graph/Legend'
 import TraceGraph, { type GraphSelection } from '../components/graph/TraceGraph'
-import { buildGraph, patternElements } from '../components/graph/graphModel'
-import { Banner, Button, Card, RiskBadge, Spinner, StatusPill } from '../components/ui'
+import { buildGraph, nodeId, patternElements } from '../components/graph/graphModel'
+import { Banner, Button, Card, SourceRisk, Spinner, StatusPill } from '../components/ui'
+import MoneyNow from '../components/workspace/MoneyNow'
 import DecisionForm from '../components/workspace/DecisionForm'
 import NotesPanel from '../components/workspace/NotesPanel'
 import ParametersPanel from '../components/workspace/ParametersPanel'
 import SensitivityTable from '../components/workspace/SensitivityTable'
 import Timeline from '../components/workspace/Timeline'
 import { GRAPH_MAX_NODES, GRAPH_TOP_N } from '../config'
-import { appTime, usd } from '../lib/format'
+import { appTime, originalAmount, usd } from '../lib/format'
 
 /** Shows seconds since a trace started, so a long trace does not look frozen. */
 function Elapsed({ label }: { label: string }) {
@@ -43,6 +45,7 @@ export default function CaseWorkspacePage() {
   const c = caseQ.data
   const runId = Number(search.get('run')) || c?.traceRuns[0]?.id || null
   const runQ = useQuery({ queryKey: ['run', runId], queryFn: () => endpoints.traceRun(runId!), enabled: runId !== null, staleTime: Infinity })
+  const sourceQ = useQuery({ queryKey: ['tx', c?.sourceTxId], queryFn: () => endpoints.transaction(c!.sourceTxId), enabled: !!c, staleTime: Infinity })
   const riskQ = useQuery({ queryKey: ['risk', runId], queryFn: () => endpoints.risk(runId!), enabled: runId !== null && runQ.isSuccess, staleTime: Infinity })
 
   const [selection, setSelection] = useState<GraphSelection>(null)
@@ -67,6 +70,11 @@ export default function CaseWorkspacePage() {
     return p ? patternElements(model, p.accounts, p.tx_ids) : null
   }, [model, run, pattern])
 
+  // A transfer inside a merged edge is shown selected through the edge that carries it.
+  const graphSelectedId = selection?.id.startsWith('tx:') && model
+    ? model.edgeOfTx.get(Number(selection.id.slice(3))) ?? selection.id
+    : selection?.id ?? null
+
   const patchCase = (f: (d: CaseDetail) => CaseDetail) => qc.setQueryData<CaseDetail>(['case', caseId], (d) => (d ? f(d) : d))
   const openRun = (id: number) => setSearch({ run: String(id) })
   const addRuns = (runs: TraceRun[]) => {
@@ -82,6 +90,14 @@ export default function CaseWorkspacePage() {
     mutationFn: (p: TraceParamsInput) => endpoints.runSensitivity(caseId, p),
     onSuccess: (s) => { addRuns(s.runs); setSensitivity(s); openRun(s.runs[0].id) },
   })
+  const reportsQ = useQuery({ queryKey: ['caseReports', caseId], queryFn: () => endpoints.caseReports(caseId) })
+  const report = useMutation({
+    mutationFn: (traceRunId: number) => endpoints.generateReport(caseId, traceRunId),
+    onSuccess: (r) => {
+      qc.setQueryData<ReportDto[]>(['caseReports', caseId], (old) => [r, ...(old ?? [])])
+      qc.invalidateQueries({ queryKey: ['reports'] })
+    },
+  })
   const update = useMutation({
     mutationFn: (body: { status?: string; assignedTo?: number | null }) => endpoints.updateCase(caseId, body),
     onSuccess: (s) => { patchCase((d) => ({ ...d, status: s.status, assignedTo: s.assignedTo })); qc.invalidateQueries({ queryKey: ['cases'] }) },
@@ -90,7 +106,7 @@ export default function CaseWorkspacePage() {
   if (caseQ.isLoading) return <Spinner label="Opening case…" />
   if (caseQ.error || !c) return <Banner tone="error">{caseQ.error?.message ?? 'Case not found'}</Banner>
   const running = trace.isPending || sens.isPending
-  const actionError = trace.error ?? sens.error ?? update.error
+  const actionError = trace.error ?? sens.error ?? update.error ?? report.error
 
   return (
     <div className="space-y-3">
@@ -108,13 +124,24 @@ export default function CaseWorkspacePage() {
           ? <Button variant="ghost" onClick={() => update.mutate({ assignedTo: null })}>Unassign</Button>
           : <Button variant="ghost" onClick={() => update.mutate({ assignedTo: user!.id })}>Assign to me</Button>}
         <div className="ml-auto flex items-center gap-3 text-xs text-slate-500">
-          <span>Reported payment <strong className="text-slate-700">tx {c.sourceTxId}</strong> · {usd(c.sourceAmountUsd)} USD</span>
-          <RiskBadge score={c.sourceRiskScore} />
-          <Button disabled title="PDF reports arrive in a later version">Generate report</Button>
+          <span data-testid="reported-amount">Reported payment <strong className="text-slate-700">tx {c.sourceTxId}</strong> · {sourceQ.data
+            ? originalAmount(sourceQ.data.amount_paid, sourceQ.data.payment_currency, sourceQ.data.amount_usd)
+            : `${usd(c.sourceAmountUsd)} USD`}</span>
+          <SourceRisk score={c.sourceRiskScore} />
+          <Button variant="primary" disabled={!runId || report.isPending} onClick={() => report.mutate(runId!)}
+            title={runId ? `PDF evidence report for trace run #${runId}` : 'Run a trace first'}>
+            {report.isPending ? 'Generating…' : 'Generate report'}
+          </Button>
         </div>
       </div>
       {c.complaintSummary && <p className="px-1 text-xs text-slate-500">Complaint: {c.complaintSummary} <span className="text-slate-400">· {c.origin === 'SIMULATED_COMPLAINT' ? 'simulated complaint' : 'manual case'}, opened {appTime(c.createdAt)} by {c.createdBy}</span></p>}
       {actionError && <Banner tone="error">{actionError.message}</Banner>}
+      {report.data && !report.isPending && (
+        <Banner tone="success">
+          Report generated for run #{report.data.traceRunId}{report.data.reviewed ? '' : ' (marked NOT REVIEWED: no decision yet)'}.{' '}
+          <button className="font-medium underline" onClick={() => endpoints.downloadReport(report.data!).catch((e: Error) => window.alert(e.message))}>Download PDF</button>
+        </Banner>
+      )}
       {run?.truncated && (
         <Banner tone="warning">
           <strong>This trace stopped at the size cap</strong> of {String(run.params.max_accounts)} accounts, so some suspected funds were not followed
@@ -128,18 +155,19 @@ export default function CaseWorkspacePage() {
           runs={c.traceRuns} currentRunId={runId} onOpenRun={openRun} /></Card>
 
         <div className="min-w-0 space-y-3">
+          {run && !running && <MoneyNow run={run} onSelectAccount={(a) => setSelection({ kind: 'node', id: nodeId(a) })} />}
           <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-700">Fund flow{run && ` · run #${run.id}`}</span>
               {model?.grouped && <span>{model.hiddenAccounts} smaller accounts grouped (click a grouped box to expand)</span>}
               {pattern !== null && <button className="text-accent-700 hover:underline" onClick={() => setPattern(null)}>Clear pattern highlight</button>}
             </div>
-            <div className="h-[520px]">
+            <div className="h-[max(460px,calc(100vh-330px))]">
               {running && <div className="flex h-full items-center justify-center"><Elapsed label={sens.isPending ? 'Running 3 methods…' : 'Tracing…'} /></div>}
               {!running && !runId && <div className="flex h-full items-center justify-center text-slate-400">No trace yet: set the parameters and run a trace.</div>}
               {!running && runQ.isLoading && <div className="flex h-full items-center justify-center"><Spinner label="Loading trace…" /></div>}
               {!running && runQ.error && <div className="p-4"><Banner tone="error">{runQ.error.message}</Banner></div>}
-              {!running && model && <TraceGraph model={model} selectedId={selection?.id ?? null} highlight={highlight} onSelect={setSelection}
+              {!running && model && <TraceGraph model={model} selectedId={graphSelectedId} highlight={highlight} onSelect={setSelection}
                 onExpandGroup={(members) => setExpanded(new Set([...expanded, ...members]))} />}
             </div>
             <Legend />
@@ -152,7 +180,7 @@ export default function CaseWorkspacePage() {
           )}
         </div>
 
-        <section className="h-[640px] overflow-hidden rounded-lg border border-slate-200 bg-white xl:sticky xl:top-3">
+        <section className="h-[max(600px,calc(100vh-180px))] overflow-hidden rounded-lg border border-slate-200 bg-white xl:sticky xl:top-3">
           {run && model ? (
             <EvidencePanel run={run} model={model} risk={{ data: riskQ.data, error: riskQ.error?.message ?? null, loading: riskQ.isLoading }}
               selection={selection} onSelect={setSelection} highlightedPattern={pattern} onHighlightPattern={setPattern}
@@ -177,6 +205,10 @@ export default function CaseWorkspacePage() {
           }} />
         </Card>
       </div>
+      <Card title="Reports for this case">
+        {reportsQ.data ? <ReportsTable reports={reportsQ.data} onDownload={endpoints.downloadReport} showCase={false} />
+          : reportsQ.error ? <Banner tone="error">{reportsQ.error.message}</Banner> : <Spinner />}
+      </Card>
     </div>
   )
 }

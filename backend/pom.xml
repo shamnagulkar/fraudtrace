@@ -58,6 +58,12 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <dependency>
+            <!-- report PDF (M8); LGPL/MPL, free -->
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>3.0.7</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -152,7 +152,7 @@ Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported 
 | `POST /cases/{id}/notes`, `GET /cases/{id}/notes` | any | append-only |
 | `POST /cases/{id}/decision` | any | `{outcome, rationale, traceRunId}` |
 | `POST /cases/{id}/messages` | any | optional O1; calls `/message/analyze` |
-| `POST /cases/{id}/reports` | any | `{traceRunId}` → generates PDF; `GET /reports/{id}/download` |
+| `POST /cases/{id}/reports` | any | `{traceRunId}` → generates PDF; `GET /reports/{id}/download` (re-checks the SHA-256; header `X-Report-SHA256`); `GET /cases/{id}/reports` and `GET /reports?page=&size=` list them (D48) |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/{id}` | ADMIN | |
 | `GET /admin/audit?user=&action=&from=&to=&page=` | ADMIN | |
 | `POST /admin/seed-cases` | ADMIN | used only by `make seed`: `{cases:[{sourceTxId, complaintSummary}]}` → simulated cases; skips existing (D44) |
@@ -211,4 +211,4 @@ Account key format: `"{bank}-{account}"` (rule R1). Timestamps are ISO-8601 stri
 - Audit writes go through one `AuditService` (used by controllers and the auth handlers), so each action is logged exactly once (TC17).
 
 ## 8. Report PDF (OpenPDF, generated in the backend)
-Sections in order: (1) header — case ref, generated time, user, report SHA-256, **NOT REVIEWED** banner if no decision; (2) reported transaction; (3) parameters + assumptions; (4) summary amounts + conservation check; (5) sensitivity table across the 3 methods if a sensitivity run exists; (6) accounts table (hop, held attributed, flags); (7) traced transactions table (IDs, time, observed/attributed/unresolved, risk score, top reason); (8) patterns with transaction IDs; (9) victim-supplied message evidence or **NOT AVAILABLE**; (10) investigator notes and decision; (11) limitations (from 01_REQUIREMENTS §7); (12) versions — data, engine, model, checker. No statement of guilt anywhere (TC16).
+Sections in order: (1) header — case ref, generated time, user, report SHA-256, **NOT REVIEWED** banner if no decision; (2) reported transaction; (3) parameters + assumptions; (4) summary amounts + conservation check; (5) sensitivity table across the 3 methods if a sensitivity run exists; (6) accounts table (hop, held attributed, flags); (7) traced transactions table (IDs, time, observed/attributed/unresolved, risk score, top reason); (8) patterns with transaction IDs; (9) victim-supplied message evidence or **NOT AVAILABLE**; (10) investigator notes and decision; (11) limitations (from 01_REQUIREMENTS §7); (12) versions — data, engine, model, checker. No statement of guilt anywhere (TC16). Implementation details (hashes, diagram, file storage): D48.

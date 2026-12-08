@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
 /**
- * TC17 (06 §1.3): open case -> run trace -> add note -> (report: M8) => exactly one matching audit row
- * per action, with user and time. Until M8 adds reports, the 4th action is the decision.
+ * TC17 (06 §1.3): open case -> run trace -> add note -> generate report => exactly one matching audit
+ * row per action, with user and time. A decision is audited the same way (DECISION_SET).
  * Also checks what is stored for a trace run and the append-only rules.
  */
 class CaseFlowAuditTest extends MockedAnalyticsTest {
@@ -35,6 +35,8 @@ class CaseFlowAuditTest extends MockedAnalyticsTest {
         long runId = run.get("id").asLong();
         long noteId = body(mvc.perform(as(inv, HttpMethod.POST, "/api/cases/" + caseId + "/notes",
                 Map.of("body", "Checked the trace."))).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        long reportId = body(mvc.perform(as(inv, HttpMethod.POST, "/api/cases/" + caseId + "/reports",
+                Map.of("traceRunId", runId))).andExpect(status().isCreated()).andReturn()).get("id").asLong();
         long decisionId = body(mvc.perform(as(inv, HttpMethod.POST, "/api/cases/" + caseId + "/decision",
                 Map.of("outcome", "ESCALATE", "rationale", "Funds moved on quickly.", "traceRunId", runId)))
                 .andExpect(status().isCreated()).andReturn()).get("id").asLong();
@@ -42,7 +44,7 @@ class CaseFlowAuditTest extends MockedAnalyticsTest {
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM audit_log WHERE id > ? ORDER BY id", before);
         assertThat(rows).extracting(r -> r.get("action") + " " + r.get("entity_type") + " " + r.get("entity_id"))
                 .containsExactly("CASE_VIEW CASE " + caseId, "TRACE_RUN TRACE_RUN " + runId,
-                        "NOTE_ADD NOTE " + noteId, "DECISION_SET DECISION " + decisionId);
+                        "NOTE_ADD NOTE " + noteId, "REPORT_GENERATE REPORT " + reportId, "DECISION_SET DECISION " + decisionId);
         Long inv1Id = jdbc.queryForObject("SELECT id FROM users WHERE username = 'inv1'", Long.class);
         assertThat(rows).allSatisfy(r -> {
             assertThat(r.get("user_id")).isEqualTo(inv1Id);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TraceResult } from '../../api/types'
-import { risk, result } from '../../test/fixtures'
+import { parallelResult, risk, result } from '../../test/fixtures'
 import { buildGraph, nodeId, patternElements, RETURNED_COLOUR } from './graphModel'
 
 const scores = new Map(risk.items.map((i) => [i.tx_id, i.score]))
@@ -50,6 +50,18 @@ describe('buildGraph', () => {
     expect(total(m.edges)).toBeCloseTo(total(edges.map((e) => ({ attributed: e.attributed_usd }))), 6)
     const expanded = buildGraph(big, new Map(), new Set(['9-0', '9-1']), 300, 150)
     expect(expanded.nodes.filter((n) => n.kind === 'account')).toHaveLength(152)
+  })
+
+  it('parallel transfers between two accounts are one edge with the count and the attributed total', () => {
+    const m = buildGraph(parallelResult, scores, new Set(), 300, 150)
+    const ab = m.edges.filter((e) => e.source === nodeId('12-A') && e.target === nodeId('15-B'))
+    expect(ab).toHaveLength(1)
+    expect(ab[0].txIds).toEqual([2, 4])
+    expect(ab[0].attributed).toBe(1000)
+    expect(ab[0].label).toBe('2 transfers · 1.0k')
+    expect(ab[0].colour).toBe('#c0392b')                                          // highest band among them (tx 2: 0.91)
+    expect(m.edgeOfTx.get(4)).toBe(ab[0].id)
+    expect(m.edges.find((e) => e.id === 'tx:1')).toBeDefined()                     // a single transfer keeps its tx id
   })
 
   it('pattern highlight covers the pattern accounts and its transfers', () => {

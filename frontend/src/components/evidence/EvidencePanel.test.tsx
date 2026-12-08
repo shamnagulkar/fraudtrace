@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { record2, risk, run } from '../../test/fixtures'
+import { parallelRun, record2, risk, run } from '../../test/fixtures'
 import { buildGraph } from '../graph/graphModel'
 import EvidencePanel, { type EvidencePanelProps } from './EvidencePanel'
 
@@ -44,6 +44,25 @@ describe('EvidencePanel', () => {
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(expect.arrayContaining([
       'First ever payment from this account to this payee.', 'The sender made 4 payment(s) in the previous 24 h.', 'Sent between 12:00 and 12:59.']))
     expect(document.body.textContent).not.toMatch(/laundering|is_laundering|typology/i)
+  })
+
+  it('a merged edge lists its transfers; clicking one shows its original record', async () => {
+    const pm = buildGraph(parallelRun.result, scores, new Set(), 300, 150)
+    const edge = pm.edges.find((e) => e.txIds.length === 2)!
+    const { props } = setup({ run: parallelRun, model: pm, selection: { kind: 'edge', id: edge.id } })
+    expect(screen.getByText('2 transfers · 1,000.00 USD attributed')).toBeInTheDocument()
+    const rows = screen.getAllByRole('button', { name: /^tx \d/ })
+    expect(rows.map((r) => r.textContent?.slice(0, 4))).toEqual(['tx 2', 'tx 4'])   // in time order
+    await userEvent.click(rows[0])
+    expect(props.loadTransaction).toHaveBeenCalledWith(2)
+    expect(await screen.findByText('740.00 Euro')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '← all 2 transfers' })).toBeInTheDocument()
+  })
+
+  it('one transfer of a merged edge can be selected directly (timeline, Risk tab)', async () => {
+    const pm = buildGraph(parallelRun.result, scores, new Set(), 300, 150)
+    setup({ run: parallelRun, model: pm, selection: { kind: 'edge', id: 'tx:4' } })
+    expect(screen.getByText(/Transaction 4/)).toBeInTheDocument()
   })
 
   it('a selected account shows its trace amounts and its details', async () => {

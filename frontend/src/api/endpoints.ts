@@ -1,7 +1,7 @@
-import { api } from './client'
+import { api, downloadFile } from './client'
 import type {
   AccountSummary, AuditEntry, CaseDetail, CaseSummary, DecisionDto, LoginResponse, Method, NoteDto, Outcome, Page,
-  RiskResponse, SensitivityResponse, TraceRun, TransactionRecord, User,
+  ReportDto, RiskResponse, SensitivityResponse, TraceRun, TransactionRecord, User,
 } from './types'
 
 /** Trace parameters as the backend takes them; a missing field means "engine default". */
@@ -44,6 +44,10 @@ export const endpoints = {
   traceRun: (id: number) => api<TraceRun>('GET', `/traces/${id}`),
   risk: (traceId: number) => api<RiskResponse>('POST', `/traces/${traceId}/risk`),
 
+  generateReport: (caseId: number, traceRunId: number) => api<ReportDto>('POST', `/cases/${caseId}/reports`, { traceRunId }),
+  caseReports: (caseId: number) => api<ReportDto[]>('GET', `/cases/${caseId}/reports`),
+  reports: (page = 0, size = 20) => api<Page<ReportDto>>('GET', `/reports${qs({ page, size })}`),
+  downloadReport: (r: ReportDto) => downloadFile(`/reports/${r.id}/download`, `${r.caseRef}_report_${r.id}.pdf`),
   addNote: (caseId: number, body: string) => api<NoteDto>('POST', `/cases/${caseId}/notes`, { body }),
   decide: (caseId: number, outcome: Outcome, rationale: string, traceRunId: number | null) =>
     api<DecisionDto>('POST', `/cases/${caseId}/decision`, { outcome, rationale, traceRunId }),

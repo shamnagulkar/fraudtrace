@@ -5,6 +5,8 @@ import { BOUNDS } from '../../config'
 import { appTime, METHOD_LABEL, usd } from '../../lib/format'
 import { Button, Field, inputClass } from '../ui'
 
+const RUNS_SHOWN = 5
+
 interface Props {
   running: boolean
   onRun: (p: TraceParamsInput) => void
@@ -22,6 +24,9 @@ export default function ParametersPanel({ running, onRun, onSensitivity, runs, c
   const [minFollow, setMinFollow] = useState('')
   const [maxAccounts, setMaxAccounts] = useState(String(BOUNDS.maxAccounts.default))
   const [mode, setMode] = useState<'ESTIMATED' | 'ZERO'>('ESTIMATED')
+  const [allRuns, setAllRuns] = useState(false)
+  // the latest 5, plus the run on screen if it is older
+  const shownRuns = allRuns ? runs : runs.filter((r, i) => i < RUNS_SHOWN || r.id === currentRunId)
 
   const params = (): TraceParamsInput => ({
     windowHours: Number(windowHours), hopLimit: Number(hopLimit), maxAccounts: Number(maxAccounts),
@@ -73,7 +78,7 @@ export default function ParametersPanel({ running, onRun, onSensitivity, runs, c
         <h2 className="mb-1.5 text-sm font-semibold text-slate-700">Trace runs</h2>
         {runs.length === 0 && <p className="text-xs text-slate-400">No trace run yet.</p>}
         <ul className="space-y-1">
-          {runs.map((r) => (
+          {shownRuns.map((r) => (
             <li key={r.id}>
               <button onClick={() => onOpenRun(r.id)}
                 className={`w-full rounded-md border px-2 py-1.5 text-left text-xs ${r.id === currentRunId ? 'border-accent-600 bg-accent-50' : 'border-slate-200 hover:bg-slate-50'}`}>
@@ -84,6 +89,11 @@ export default function ParametersPanel({ running, onRun, onSensitivity, runs, c
             </li>
           ))}
         </ul>
+        {runs.length > RUNS_SHOWN && (
+          <button className="mt-1 text-xs text-accent-700 hover:underline" onClick={() => setAllRuns(!allRuns)}>
+            {allRuns ? 'Show latest 5' : `Show all ${runs.length} runs`}
+          </button>
+        )}
       </div>
     </div>
   )

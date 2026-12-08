@@ -14,6 +14,7 @@ Final-year B.Tech project, VPKBIET Baramati (SPPU), 2026–27. The specification
 | | NumPy · pandas · pytest · httpx · matplotlib | 2.4.6 · 3.1.2 · 9.2.0 · 0.29.0 · 3.11.2 | 〃 |
 | Backend | Java (OpenJDK) | 21.0.13 (LTS) | Homebrew `openjdk@21` / apt `openjdk-21-jdk` |
 | | Spring Boot | **3.5.16** (see note below) | Maven, `backend/pom.xml` |
+| | OpenPDF (report PDF, M8) | 3.0.7 | Maven (`backend/pom.xml`) |
 | | Maven | 3.9.11 | Maven wrapper `backend/mvnw` (downloads itself) |
 | | Spring Security · Hibernate · Flyway · MySQL Connector/J | 6.5.11 · 6.6.53 · 11.7.2 · 9.7.0 | managed by the Spring Boot parent |
 | | JWT (Spring's Nimbus JOSE) · WireMock (tests) | 9.37.4 · 3.13.2 | 〃 · pinned in `backend/pom.xml` |
@@ -104,7 +105,7 @@ Run `make help` for the full list.
 | `make db-setup` | create the MySQL databases `fraudtrace`, `fraudtrace_test` and the app user (asks for the root password if root has one) | M6 |
 | `make run-backend` | Spring Boot API on 127.0.0.1:8080 (needs MySQL; reads `.env`); creates users admin/inv1/inv2 on first start | M0, M6 |
 | `make run-frontend` | the web app on http://localhost:5173 (needs run-analytics + run-backend); sign in as `inv1` / `SEED_INV1_PASSWORD` from `.env` | M0, M7 |
-| `make test-e2e` | Playwright smoke test (login → case → trace → graph → note → decision) on the real stack; needs all 3 services (it starts Vite itself if needed) | M7 |
+| `make test-e2e` | Playwright smoke test (login → case → trace → graph → note → decision → report PDF) on the real stack; needs all 3 services (it starts Vite itself if needed) | M7 |
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |

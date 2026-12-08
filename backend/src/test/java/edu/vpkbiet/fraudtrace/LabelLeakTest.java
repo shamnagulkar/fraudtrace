@@ -99,6 +99,9 @@ class LabelLeakTest extends MockedAnalyticsTest {
                 as(inv, HttpMethod.GET, "/api/cases/" + caseId + "/notes"),
                 as(inv, HttpMethod.POST, "/api/cases/" + caseId + "/decision", Map.of("outcome", "ESCALATE", "rationale", "r")),
                 as(inv, HttpMethod.PATCH, "/api/cases/" + caseId, Map.of("status", "IN_REVIEW")),
+                as(inv, HttpMethod.POST, "/api/cases/" + caseId + "/reports", Map.of("traceRunId", runId)),
+                as(inv, HttpMethod.GET, "/api/cases/" + caseId + "/reports"),
+                as(inv, HttpMethod.GET, "/api/reports"),
                 as(admin, HttpMethod.GET, "/api/admin/users"),
                 as(admin, HttpMethod.GET, "/api/admin/audit?size=100"));
         for (MockHttpServletRequestBuilder call : calls) {

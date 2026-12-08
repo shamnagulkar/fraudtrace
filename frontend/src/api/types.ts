@@ -95,3 +95,9 @@ export interface AuditEntry {
   id: number; createdAt: string; userId: number | null; username: string | null; action: string
   entityType: string | null; entityId: string | null; detailsJson: string | null; success: boolean; ip: string | null
 }
+
+/** A generated report PDF (M8). `reviewed` = a decision existed when it was generated. */
+export interface ReportDto {
+  id: number; caseId: number; caseRef: string; traceRunId: number; method: Method | null; sha256: string
+  reviewed: boolean; generatedBy: string; createdAt: string
+}

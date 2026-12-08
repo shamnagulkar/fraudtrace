@@ -16,7 +16,14 @@ interface Props {
 export default function DecisionForm({ runs, currentRunId, history, onSubmit }: Props) {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [rationale, setRationale] = useState('')
-  const [runId, setRunId] = useState<string>(currentRunId ? String(currentRunId) : '')
+  // "Based on trace run" follows the run on screen until the user picks one; showing another run resets it.
+  const [picked, setPicked] = useState<string | null>(null)
+  const [shownRun, setShownRun] = useState(currentRunId)
+  if (shownRun !== currentRunId) {
+    setShownRun(currentRunId)
+    setPicked(null)
+  }
+  const runId = picked ?? (currentRunId ? String(currentRunId) : '')
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,6 +39,7 @@ export default function DecisionForm({ runs, currentRunId, history, onSubmit }: 
       await onSubmit(outcome, rationale.trim(), runId ? Number(runId) : null)
       setRationale('')
       setOutcome(null)
+      setPicked(null)
       setSaved(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the decision')
@@ -60,7 +68,7 @@ export default function DecisionForm({ runs, currentRunId, history, onSubmit }: 
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-600">Based on trace run</span>
-          <select className={inputClass} value={runId} onChange={(e) => setRunId(e.target.value)}>
+          <select className={inputClass} value={runId} onChange={(e) => setPicked(e.target.value)}>
             <option value="">None</option>
             {runs.map((r) => <option key={r.id} value={r.id}>#{r.id} {METHOD_LABEL[r.method]} · {r.accounts} accounts</option>)}
           </select>

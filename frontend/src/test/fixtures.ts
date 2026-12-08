@@ -45,3 +45,11 @@ export const record2: TransactionRecord = {
   payment_format: 'Wire', amount_usd: 800, is_self_transfer: false, risk_score: 0.91, risk_score_status: 'SCORED',
   risk_model_version: 'risk-B-test',
 }
+
+/** The same trace with a second, parallel transfer A -> B (tx 4, 400 attributed). */
+export const parallelResult: TraceResult = {
+  ...result,
+  edges: [...result.edges, { ...result.edges[1], tx_id: 4, ts: '2022-09-03T12:30', observed_usd: 400, attributed_usd: 400, unattributed_usd: 0, unresolved_usd: 0 }],
+  nodes: [result.nodes[0], { ...result.nodes[1], received_attributed_usd: 1000, held_attributed_usd: 1000 }],
+}
+export const parallelRun: TraceRun = { ...run, result: parallelResult }

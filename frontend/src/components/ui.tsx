@@ -70,6 +70,20 @@ export function RiskBadge({ score, status }: { score: number | null | undefined;
   )
 }
 
+/** The case header's risk score of the reported payment: "Risk score 0.08", or NOT AVAILABLE. */
+export function SourceRisk({ score }: { score: number | null | undefined }) {
+  if (score === null || score === undefined) {
+    return <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500" data-testid="source-risk">Risk score <strong>NOT AVAILABLE</strong></span>
+  }
+  const band = riskBand(score)
+  return (
+    <span className="rounded px-1.5 py-0.5 text-xs font-medium tabular-nums" data-testid="source-risk"
+      style={{ color: RISK_COLOURS[band], backgroundColor: `${RISK_COLOURS[band]}1a` }} title="Supporting evidence only (display band, not a decision)">
+      Risk score {score.toFixed(2)}
+    </span>
+  )
+}
+
 export function StatusPill({ value }: { value: string }) {
   const tone: Record<string, string> = {
     OPEN: 'bg-sky-50 text-sky-700', IN_REVIEW: 'bg-amber-50 text-amber-800', CLOSED: 'bg-slate-100 text-slate-600',

@@ -52,5 +52,7 @@ fraudtrace:
     hop-limit-max: 10
     max-accounts-min: 10
     max-accounts-max: 1000
+  reports:
+    dir: ${REPORTS_DIR:../data/reports}   # generated PDFs; data/ is git-ignored (M8)
   page-size-max: 100
   risk-explain-batch: 500           # analytics accepts at most 500 tx_ids per call

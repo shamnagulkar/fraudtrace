@@ -4,6 +4,8 @@
  * Rules (05_UI "Graph rules"):
  * - The victim (sender of the reported payment) is a grey root node; v0 is hop 1.
  * - Node size ~ attributed amount still held; edge width ~ attributed amount; edge colour = risk band.
+ * - Parallel transfers between the same two accounts are ONE edge, labelled "12 transfers · 3.1k";
+ *   its width is their attributed total and its colour the highest risk band among them.
  * - Exits are dashed. Money returned to the victim points back to the victim node in its own colour.
  *   Other exits are summed per (account, exit type) into one dashed edge to a small marker node.
  * - Above maxNodes accounts: keep the topN accounts by amount (plus v0 and any expanded ones); every
@@ -25,7 +27,15 @@ export interface GEdge {
   id: string; kind: EdgeKind; source: string; target: string; txIds: number[]; attributed: number; observed: number
   ts: string; width: number; colour: string; dashed: boolean; label: string; score: number | null; exitStatus?: string
 }
-export interface GraphModel { nodes: GNode[]; edges: GEdge[]; grouped: boolean; hiddenAccounts: number }
+export interface GraphModel {
+  nodes: GNode[]; edges: GEdge[]; grouped: boolean; hiddenAccounts: number
+  /** tx_id -> id of the graph edge that carries it (a merged edge carries several). */
+  edgeOfTx: Map<number, string>
+}
+
+/** "600" for one transfer, "12 transfers · 3.1k" for several. */
+export const edgeLabel = (count: number, attributed: number) =>
+  count > 1 ? `${count} transfers · ${shortUsd(attributed)}` : shortUsd(attributed)
 
 export const nodeId = (account: string) => `acct:${account}`
 
@@ -108,26 +118,23 @@ export function buildGraph(
   }
   const edges: GEdge[] = []
   const merged = new Map<string, GEdge>()
+  const add = (key: string, make: () => GEdge, txId: number, attributed: number, observed: number, ts: string) => {
+    const m = merged.get(key) ?? make()
+    m.txIds.push(txId)
+    m.attributed += attributed
+    m.observed += observed
+    if (ts < m.ts) m.ts = ts
+    merged.set(key, m)
+  }
   for (const e of moneyEdges) {
     const source = e.status === 'SOURCE' ? nodeId(victim) : endpoint(e.from)
     const target = endpoint(e.to)
     if (source === target) continue                               // inside one group
     const grouped = source.startsWith('group:') || target.startsWith('group:')
-    if (!grouped) {
-      const score = scores.get(e.tx_id) ?? null
-      edges.push({ id: `tx:${e.tx_id}`, kind: e.status === 'SOURCE' ? 'source' : 'traced', source, target, txIds: [e.tx_id],
-        attributed: e.attributed_usd, observed: e.observed_usd, ts: e.ts, width: widthOf(e.attributed_usd),
-        colour: colourOf(score), dashed: false, label: shortUsd(e.attributed_usd), score })
-      continue
-    }
+    const kind: EdgeKind = grouped ? 'group' : e.status === 'SOURCE' ? 'source' : 'traced'
     const key = `${source}->${target}`
-    const m = merged.get(key) ?? { id: `grp:${key}`, kind: 'group' as const, source, target, txIds: [], attributed: 0,
-      observed: 0, ts: e.ts, width: 1, colour: '', dashed: false, label: '', score: null }
-    m.txIds.push(e.tx_id)
-    m.attributed += e.attributed_usd
-    m.observed += e.observed_usd
-    if (e.ts < m.ts) m.ts = e.ts
-    merged.set(key, m)
+    add(key, () => ({ id: `pair:${key}`, kind, source, target, txIds: [], attributed: 0, observed: 0, ts: e.ts,
+      width: 1, colour: '', dashed: false, label: '', score: null }), e.tx_id, e.attributed_usd, e.observed_usd, e.ts)
   }
 
   // --- exits, summed per (from endpoint, exit type)
@@ -136,27 +143,26 @@ export function buildGraph(
     const returned = x.status === 'EXIT_RETURNED_TO_VICTIM'
     const target = returned ? nodeId(victim) : `exit:${x.status}:${source}`
     const key = `${source}->${target}`
-    const m = merged.get(key) ?? { id: `exit:${key}`, kind: returned ? 'returned' as const : 'exit' as const, source, target,
-      txIds: [], attributed: 0, observed: 0, ts: x.ts, width: 1, colour: '', dashed: true, label: '', score: null,
-      exitStatus: x.status }
-    m.txIds.push(x.tx_id)
-    m.attributed += x.attributed_usd
-    m.observed += x.observed_usd
-    if (x.ts < m.ts) m.ts = x.ts
-    merged.set(key, m)
+    add(key, () => ({ id: `exit:${key}`, kind: returned ? 'returned' : 'exit', source, target, txIds: [], attributed: 0,
+      observed: 0, ts: x.ts, width: 1, colour: '', dashed: true, label: '', score: null, exitStatus: x.status }),
+    x.tx_id, x.attributed_usd, x.observed_usd, x.ts)
     if (!returned && !nodes.some((n) => n.id === target)) {
       nodes.push({ id: target, kind: 'exit', hop: 0, held: 0, size: 12, label: EXIT_LABEL[x.status] })
     }
   }
+  const edgeOfTx = new Map<number, string>()
   merged.forEach((m) => {
+    // a single traced transfer keeps the id tx:<id>, so the timeline and the Risk tab can select it
+    if (m.txIds.length === 1 && (m.kind === 'traced' || m.kind === 'source')) m.id = `tx:${m.txIds[0]}`
+    m.txIds.forEach((id) => edgeOfTx.set(id, m.id))
     m.score = maxScore(m.txIds)
     m.width = widthOf(m.attributed)
     m.colour = m.kind === 'returned' ? RETURNED_COLOUR : colourOf(m.score)
-    m.label = m.txIds.length > 1 ? `${shortUsd(m.attributed)} (${m.txIds.length} tx)` : shortUsd(m.attributed)
+    m.label = edgeLabel(m.txIds.length, m.attributed)
     edges.push(m)
   })
 
-  return { nodes, edges, grouped: groups.size > 0, hiddenAccounts: groupOf.size }
+  return { nodes, edges, grouped: groups.size > 0, hiddenAccounts: groupOf.size, edgeOfTx }
 }
 
 /** Element ids to highlight for a pattern: its accounts and the edges that carry its transactions. */

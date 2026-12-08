@@ -13,6 +13,8 @@ fraudtrace:
     url: http://127.0.0.1:1          # replaced by WireMock's port in the tests
     key: test-only-internal-key-0123456789
     read-timeout-ms: 5000
+  reports:
+    dir: target/test-reports
   seed-users:
     admin-password: test-admin-password-1
     inv1-password: test-inv1-password-1

@@ -263,5 +263,25 @@ Seed (re-made; the 30 positives are still all `inflow_ge_first`): positives whos
 - **Wording guard:** a Vitest test scans every UI source file for guilt words and label field names.
 - The JWT is kept in `sessionStorage` (cleared when the tab closes); a 401 sends the user back to the login page.
 
+## D47a Case workspace fixes after review (8 Dec 2026)
+- Parallel transfers between the same two accounts are one graph edge, labelled "12 transfers · 3.1k" (count · attributed total); width = total, colour = highest risk band among them. Clicking it lists the transfers in Selected item, in time order. A single transfer keeps the id `tx:<id>` so the timeline and Risk tab can select one transfer of a merged edge.
+- "Where the money is now" box above the graph: reported amount, accounts still holding attributed funds (largest first, with hop), then exits and returned-to-victim when non-zero.
+- The decision form's "Based on trace run" follows the run on screen until the user picks another one (it used to keep the run from when the page opened).
+- Header: "Risk score 0.08" or "Risk score NOT AVAILABLE"; reported amount in its own currency plus USD ("30,684.40 EUR (≈ 35,955.47 USD)"), taken from the transaction record.
+- Trace runs list shows the latest 5 (plus the run on screen) with "Show all".
+- The graph fits itself after every layout and whenever its box changes size; it is as tall as the window allows (min 460 px).
+
+## D48 Report PDF details (M8) — DECIDED (8 Dec 2026)
+- **Two hashes.** A file cannot contain its own SHA-256, so: the **report SHA-256** (of the PDF bytes) is stored in `reports.sha256`, shown in the Reports list, written to the `REPORT_GENERATE` audit row, sent as `X-Report-SHA256`, and **re-checked on every download** (a changed file → 409). The PDF header instead prints the **trace result SHA-256** (of the stored `result_json`), which ties the report to the exact evidence, and says where the report hash is kept.
+- **Reviewed** = the case had at least one decision when the report was generated. Otherwise a NOT REVIEWED banner on page 1 and in every page footer.
+- **Message evidence** is always NOT AVAILABLE for now (O1 not built); the checker version says "not used".
+- **Sensitivity section** appears when the case has runs of all three methods with exactly the same parameters as the chosen run (latest of each); otherwise a sentence says how to add one.
+- **Diagram:** drawn with OpenPDF vector commands (no image library): one column per hop, the 30 largest accounts (at most 10 per hop), circle area ~ held, line width ~ attributed. All accounts and transfers are still in the tables. Exits are not drawn.
+- **Analytics down:** the report is still made from the stored trace; the original currency record and the risk scores say NOT AVAILABLE with the reason.
+- **Storage:** `data/reports/` (git-ignored; `fraudtrace.reports.dir`, env `REPORTS_DIR`); `file_path` holds the file name only. A refused or failed generation writes one `REPORT_GENERATE` row with `success = false` and leaves no file.
+- **Lists:** `GET /api/cases/{id}/reports` (case workspace) and `GET /api/reports` (S5, newest first) were added to 02 §5. Downloads are not audited (only generation is, as 02 §3 lists).
+- Built-in Helvetica only (Windows-1252): other symbols are written out ("−" → "-", "≈" → "approx.") or shown as "?".
+- A4 landscape so the transaction table (10 columns) stays readable. Measured: 112 ms for the largest seed trace (45 accounts, 272 transfers incl. exits); 492 ms for a synthetic 1000-account / 5000-transfer trace (NFR3 ≤ 5 s; `ReportPdfTest`).
+
 ## OPEN
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

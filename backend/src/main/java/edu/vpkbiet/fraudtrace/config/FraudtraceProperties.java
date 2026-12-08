@@ -8,7 +8,11 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "fraudtrace")
 public record FraudtraceProperties(Jwt jwt, Analytics analytics, Cors cors, SeedUsers seedUsers,
-                                   TraceBounds traceBounds, int pageSizeMax, int riskExplainBatch) {
+                                   TraceBounds traceBounds, Reports reports, int pageSizeMax,
+                                   int riskExplainBatch) {
+
+    /** Folder for generated report PDFs (relative paths are relative to backend/). */
+    public record Reports(@NotBlank String dir) { }
 
     public record Jwt(@NotBlank String secret, long ttlMinutes, @NotBlank String issuer) { }
 
