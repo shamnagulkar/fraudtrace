@@ -39,7 +39,7 @@ define not_yet
 @echo "'make $@' is implemented in milestone $(1) (see docs/07_ROADMAP.md)."; exit 1
 endef
 
-.PHONY: reproduce train-message screenshots help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
+.PHONY: reproduce train-message screenshots env help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend test-e2e benchmark-keys \
         db-setup data verify-data trace openapi latency train seed demo-reset eval run-analytics run-backend run-frontend \
         start stop run-backend-e2e
@@ -135,6 +135,9 @@ openapi: ## Write the analytics API contract to docs/openapi-analytics.json (M4)
 
 latency: ## Trace latency p50/p95 over 100 sources through the API -> results/ (M4)
 	cd $(ROOT) && $(PY) -m fraudtrace.api.latency
+
+env: ## Create .env from .env.example with fresh random secrets (never printed; keeps an existing .env) (M12)
+	@bash $(ROOT)/scripts/make_env.sh
 
 run-analytics: ## Analytics API (FastAPI) on 127.0.0.1:8001, key from .env (M4)
 	cd $(ROOT) && $(VENV)/bin/uvicorn --factory fraudtrace.api.main:create_app --host 127.0.0.1 --port 8001 \

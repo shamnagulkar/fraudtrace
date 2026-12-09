@@ -40,8 +40,8 @@ brew install python@3.11 openjdk@21 node mysql@8.4 libomp git gh
 # 2. Project dependencies: creates .venv and installs everything pinned
 make setup
 make doctor     # prints the versions the project will use
-make test       # analytics + backend + frontend tests
 ```
+Then continue with **From scratch to a running demo** below (`make test` needs `.env` and MySQL first).
 
 The Makefile always uses Homebrew's Python 3.11, Java 21, Node and MySQL 8.4, even if your shell defaults to something else (a conda environment, another JDK in `JAVA_HOME`, an nvm Node). **Do not use conda for this project.** If Anaconda auto-activates `base`, turn it off with `conda config --set auto_activate_base false`.
 
@@ -75,10 +75,33 @@ nvm install          # reads .nvmrc (Node 26)
 # 2. Project dependencies
 make setup
 make doctor
-make test
 ```
+Then continue with **From scratch to a running demo** below; on WSL2 start MySQL with `sudo service mysql start` instead of `brew services`.
 
 On x86-64 Linux, pip also installs XGBoost's NVIDIA NCCL library (about 200 MB). It is unused (no GPU needed) and harmless.
+
+## From scratch to a running demo (every teammate, in this order)
+
+Checked on a fresh clone (M12). Times are for a MacBook Air M4.
+
+```bash
+git clone <repo-url> fraudtrace && cd fraudtrace
+make setup                 # 1. .venv + Python, Maven and npm dependencies (about 7 min the first time)
+make env                   # 2. .env with fresh random secrets (never printed; git-ignored)
+brew services start mysql@8.4   #    (MySQL on port 3307, see above; WSL2: sudo service mysql start)
+make db-setup              # 3. databases + app user, password taken from .env
+#                            4. copy the 3 Kaggle files into data/raw/ (see "Get the data")
+make data                  # 5. data/processed/fraudtrace.duckdb (about 10 s)
+make train                 # 6. risk model + scores (about 7 min)
+make train-message         # 7. message checker (downloads UCI SMS data, seconds)
+make test                  # 8. analytics + backend + frontend tests, all should pass
+make start                 # 9. MySQL, analytics, backend, frontend; open http://localhost:5173
+make seed                  # 10. the 40 demo cases (once; later use make demo-reset)
+```
+
+Sign in as `inv1` (investigator) or `admin`; the passwords are the `SEED_INV1_PASSWORD` / `SEED_ADMIN_PASSWORD` lines in your own `.env`. Each teammate has their own `.env`, so passwords differ per laptop. Stop everything with `make stop`. For `make test-e2e` and `make screenshots`, install the browser once: `cd frontend && npx playwright install chromium`.
+
+On an 8 GB laptop, close other apps before `make train`, and do not run `make train` while `make start` is up (both use DuckDB memory).
 
 ## Get the data (needed from milestone M1)
 
@@ -99,6 +122,8 @@ Run `make help` for the full list.
 | Command | What it does | Available from |
 |---|---|---|
 | `make setup` | create `.venv`, install all pinned dependencies | M0 |
+| `make env` | create `.env` from `.env.example` with random secrets (never printed; keeps an existing `.env`) | M12 |
+| `make screenshots` | report screenshots (1440×900) + a sample PDF → `results/screenshots/`; needs `make start`; run `make demo-reset` afterwards | M12 |
 | `make doctor` | print the tool versions in use | M0 |
 | `make test` | `test-analytics` (pytest) + `test-backend` (mvn test; needs MySQL; the real-service smoke test runs only while `make run-analytics` is up) + `test-frontend` (npm test) | M0 |
 | `make benchmark-keys` | regenerate `benchmark/cases/*.json` with the reference tracer | M0 |
@@ -115,7 +140,7 @@ Run `make help` for the full list.
 | `make train` | build risk features, train 5 models (incl. B2, D43), score every non-self transaction, write `results/risk_metrics.*` (about 7 min; stop the API first) | M5 |
 | `make openapi` | write the analytics API contract to `docs/openapi-analytics.json` | M4 |
 | `make latency` | trace latency p50/p95 over 100 sources → `results/m4_trace_latency.json` | M4 |
-| `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`cp .env.example .env`, then `openssl rand -hex 32`) | M4 |
+| `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`make env`) | M4 |
 | `make seed` | create the 40 simulated demo cases (30 from laundering attempts, 10 negative controls); needs `run-analytics` and `run-backend`; answer key only in `results/seed_answer_key.json` | M6 |
 | `make train-message` | optional O1: download the UCI SMS Spam Collection (SHA-256 checked) into `data/raw/sms/` and train the message checker → `data/models/message_checker.joblib` (seconds) | O1 |
 | `make eval` | evaluation E1–E6 → `results/` (CSV + markdown tables, PNG charts; about 3 min). Needs `make data`, `make train` and `make train-message`. Some only: `make eval E="e2 e3"`. Summary: `docs/RESULTS.md` | M10 |
