@@ -117,7 +117,8 @@ Run `make help` for the full list.
 | `make latency` | trace latency p50/p95 over 100 sources → `results/m4_trace_latency.json` | M4 |
 | `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`cp .env.example .env`, then `openssl rand -hex 32`) | M4 |
 | `make seed` | create the 40 simulated demo cases (30 from laundering attempts, 10 negative controls); needs `run-analytics` and `run-backend`; answer key only in `results/seed_answer_key.json` | M6 |
-| `make eval` | run all evaluation experiments into `results/` | M10 |
+| `make eval` | evaluation E1–E5 → `results/` (CSV + markdown tables, PNG charts; about 3 min). Needs `make data` and `make train`. Some only: `make eval E="e2 e3"`. Summary: `docs/RESULTS.md` | M10 |
+| `make reproduce` | from the raw CSVs: `make data`, `make train`, `make eval` (about 12 min; stop the analytics API first) | M10 |
 
 Secrets go in `.env` (copy `.env.example`); `.env` is never committed.
 

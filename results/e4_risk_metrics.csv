@@ -1,0 +1,6 @@
+model,pr_auc,roc_auc,precision_top_0.5%,recall_top_0.5%,precision_top_1.0%,recall_top_1.0%,precision_at_100_day_9,precision_at_100_day_10
+Rule baseline (new payee AND amount > 3x mean),0.00824,0.55516,0.09962,0.4413,0.04981,0.4413,0.35,0.35
+Logistic regression (B features),0.01822,0.93694,0.00805,0.03564,0.01917,0.16981,0.04,0.01
+XGBoost A (with payment format),0.36608,0.97502,0.13606,0.60273,0.07631,0.6761,0.87,0.81
+"XGBoost B (no payment format, DEPLOYED)",0.34642,0.95645,0.1292,0.57233,0.07371,0.65304,0.86,0.77
+XGBoost B2 (B without sender_account_age_min),0.13326,0.96419,0.07312,0.3239,0.05939,0.52621,0.42,0.51

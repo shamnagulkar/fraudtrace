@@ -1,0 +1,73 @@
+{
+  "detection_by_typology": {
+    "FAN-OUT": {
+      "detection_rate": 0.16666666666666666,
+      "pattern_in_reachable_attempt": 0.5625,
+      "detection_when_present": 0.2962962962962963
+    },
+    "FAN-IN": {
+      "detection_rate": 0.0,
+      "pattern_in_reachable_attempt": 0.0,
+      "detection_when_present": null
+    },
+    "CYCLE": {
+      "detection_rate": 0.18518518518518517,
+      "pattern_in_reachable_attempt": 0.37037037037037035,
+      "detection_when_present": 0.4
+    },
+    "SCATTER-GATHER": {
+      "detection_rate": 0.1590909090909091,
+      "pattern_in_reachable_attempt": 0.7045454545454546,
+      "detection_when_present": 0.22580645161290322
+    },
+    "STACK": {
+      "detection_rate": 0.0,
+      "pattern_in_reachable_attempt": 0.0,
+      "detection_when_present": null
+    },
+    "GATHER-SCATTER": {
+      "detection_rate": 0.0,
+      "pattern_in_reachable_attempt": 0.0,
+      "detection_when_present": null
+    },
+    "BIPARTITE": {
+      "detection_rate": null,
+      "pattern_in_reachable_attempt": null,
+      "detection_when_present": null
+    },
+    "RANDOM": {
+      "detection_rate": null,
+      "pattern_in_reachable_attempt": null,
+      "detection_when_present": null
+    },
+    "All with an expected pattern": {
+      "detection_rate": 0.08928571428571429,
+      "pattern_in_reachable_attempt": 0.2785714285714286,
+      "detection_when_present": 0.2948717948717949
+    }
+  },
+  "by_method": {
+    "Proportional": 0.08928571428571429,
+    "FIFO": 0.017857142857142856,
+    "Suspected-first": 0.07857142857142857
+  },
+  "false_leads": {
+    "Seed negative controls (10)": {
+      "any_pattern": 0.2,
+      "patterns_per_trace": 0.2
+    },
+    "Random normal transactions (200)": {
+      "any_pattern": 0.22,
+      "patterns_per_trace": 0.305
+    },
+    "All negatives (210)": {
+      "any_pattern": 0.21904761904761905,
+      "patterns_per_trace": 0.3
+    },
+    "For comparison: attempt victim payments (370)": {
+      "any_pattern": 0.6810810810810811,
+      "patterns_per_trace": 1.5486486486486486
+    }
+  },
+  "runtime_s": 16.7
+}

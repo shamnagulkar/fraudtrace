@@ -199,3 +199,21 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 
 **Tests** (`make test`, exit code 0; `make test-e2e` passed)
 - analytics 237 passed · backend 48 passed (case date filter added to `CaseFlowAuditTest`) · frontend 61 passed · e2e 1 passed (about 8 s).
+
+## M10 Evaluation — done (9 Dec 2026)
+
+**Built**
+- `analytics/fraudtrace/eval/`: `common.py` (tables with captions, charts, machine info), `chains.py` (E2 ground truth, naive BFS), `e1_benchmark.py` … `e5_performance.py`, `run.py`. `make eval` (about 3 min) and `make reproduce` (data + train + eval). Backend: `eval/ReportTimingBenchmark.java` (only runs under `make eval`).
+- `results/`: 18 markdown + CSV tables, 9 PNG charts, one summary JSON per experiment. `docs/RESULTS.md`: the readable results chapter with a "what this means" paragraph per experiment and a limitations section. D50 + open item O-F in the decision log.
+- Two runs of E1–E4 gave byte-identical tables. E4 checks that it reproduces `make train`'s test metrics (it does, all 5 models).
+
+**Headline numbers** (data version fa774011aab4…, default parameters)
+- E1: 48/48 benchmark traces exact (16 cases × 3 methods), conservation 100 %.
+- E2: edge recall Proportional 0.551, Suspected-first 0.486, FIFO 0.321, naive BFS 0.825; median trace 3 accounts (p90 8) vs BFS 6 (p90 28, max 687). Bipartite 0.92 best; fan-out, scatter-gather, gather-scatter about 0.34. A quarter of misses are after the 120 h window.
+- E3: typology detection 8.9 % overall; ceiling analysis shows FAN-IN, STACK and GATHER-SCATTER cannot be seen from one victim payment (0 %); 68 % of attempt traces vs 22 % of normal traces have a pattern; RAPID_PASS_THROUGH is the noisy one (21 % of normal traces).
+- E4: B PR-AUC 0.346, precision@100 0.86/0.77; A 0.366 (ACH = 83 % of laundering); B2 0.133 (time since first seen in the data); logistic regression 0.018; rule 0.008.
+- E5 (Apple M4, 16 GB): trace p95 30 ms, sensitivity p95 65 ms, explain 100 edges 19 ms, report PDF p95 5 ms, DuckDB build 7.4 s / 2.4 GB peak / 548 MB, 100/100 traces reproducible.
+
+**Open:** O-F (sweep evidence for a 168 h window) waits for the team's decision; defaults unchanged.
+
+**Tests** (`make test`, exit code 0; `make test-e2e` passed): analytics 247 passed (new `test_eval.py`, 10 tests: ground truth, BFS hop limit and window, E3 matching) · backend 48 · frontend 61.

@@ -1,0 +1,4 @@
+method,reachable_edges,traced,after the trace window,hop limit reached,below the follow threshold,money went back to the victim,size cap reached,sender not reached by the trace,sent before victim money reached the sender,no victim money left in the sender
+Proportional,1958,648,334,11,39,15,0,546,1,364
+FIFO,1958,342,334,1,2,9,0,667,0,603
+Suspected-first,1958,528,334,12,3,11,0,535,0,535

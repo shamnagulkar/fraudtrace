@@ -1,0 +1,10 @@
+case,name,method,victim_amount,held_per_account,accounts_reached,below_threshold_exit
+B02,Mixed balance (report TC11),Proportional,20000.0,"A 10,000.0, B 10,000.0",2,0.0
+B02,Mixed balance (report TC11),FIFO,20000.0,"A 15,000.0, B 5,000.0",2,0.0
+B02,Mixed balance (report TC11),Suspected-first,20000.0,"A 5,000.0, B 15,000.0",2,0.0
+B10,Downstream mixing,Proportional,1000.0,"B 500.0, C 500.0",3,0.0
+B10,Downstream mixing,FIFO,1000.0,"C 1,000.0",3,0.0
+B10,Downstream mixing,Suspected-first,1000.0,"C 1,000.0",3,0.0
+B11,Below follow-threshold,Proportional,1000.0,B 999.5,1,0.5
+B11,Below follow-threshold,FIFO,1000.0,"B 1,000.0",1,0.0
+B11,Below follow-threshold,Suspected-first,1000.0,"B 950.0, C 50.0",2,0.0

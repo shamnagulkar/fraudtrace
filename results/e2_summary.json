@@ -1,0 +1,177 @@
+{
+  "data_version": "fa774011aab43487422ebf0e2fd05a77d6efd0164931d55e73108801861c42a7",
+  "attempts": 370,
+  "by_method": {
+    "FIFO": {
+      "edge_recall": 0.32123039602278297,
+      "account_recall": 0.5634959939371704,
+      "median_accounts": 2.0,
+      "median_edges": 2.0,
+      "laundering_share": 0.5159749926083242,
+      "attributed_share": 0.45457343820633433
+    },
+    "Naive BFS": {
+      "edge_recall": 0.8251329534275572,
+      "account_recall": 0.8610278643366878,
+      "median_accounts": 6.0,
+      "median_edges": 20.0,
+      "laundering_share": null,
+      "attributed_share": null
+    },
+    "Proportional": {
+      "edge_recall": 0.5510183678319933,
+      "account_recall": 0.6903872494313671,
+      "median_accounts": 3.0,
+      "median_edges": 6.5,
+      "laundering_share": 0.5012232394529323,
+      "attributed_share": 0.4890387022367941
+    },
+    "Suspected-first": {
+      "edge_recall": 0.48556459744937575,
+      "account_recall": 0.6891176203676204,
+      "median_accounts": 3.0,
+      "median_edges": 5.0,
+      "laundering_share": 0.4742883672503344,
+      "attributed_share": 0.4446757283426703
+    }
+  },
+  "by_rule": {
+    "fallback_start": {
+      "attempts": 106,
+      "edge_recall": 0.5995682457938513,
+      "account_recall": 0.6940024490246467
+    },
+    "inflow_ge_first": {
+      "attempts": 113,
+      "edge_recall": 0.6117384847295562,
+      "account_recall": 0.7636636745173965
+    },
+    "inflow_largest": {
+      "attempts": 151,
+      "edge_recall": 0.4713721001221001,
+      "account_recall": 0.6330134269703807
+    },
+    "All": {
+      "attempts": 370,
+      "edge_recall": 0.5510183678319933,
+      "account_recall": 0.6903872494313671
+    }
+  },
+  "by_typology": {
+    "BIPARTITE": {
+      "edge_recall": 0.9183673469387755,
+      "account_recall": 0.9591836734693877,
+      "median_accounts": 3
+    },
+    "CYCLE": {
+      "edge_recall": 0.5230419272085939,
+      "account_recall": 0.7313538827427716,
+      "median_accounts": 3.0
+    },
+    "FAN-IN": {
+      "edge_recall": 0.7,
+      "account_recall": 0.875,
+      "median_accounts": 3.0
+    },
+    "FAN-OUT": {
+      "edge_recall": 0.33974636474636477,
+      "account_recall": 0.4506180485500338,
+      "median_accounts": 3.0
+    },
+    "GATHER-SCATTER": {
+      "edge_recall": 0.3373594659308945,
+      "account_recall": 0.5149833314193175,
+      "median_accounts": 4
+    },
+    "RANDOM": {
+      "edge_recall": 0.5581107239643825,
+      "account_recall": 0.6712446767324816,
+      "median_accounts": 3
+    },
+    "SCATTER-GATHER": {
+      "edge_recall": 0.3365799152711468,
+      "account_recall": 0.5064846509699451,
+      "median_accounts": 3.5
+    },
+    "STACK": {
+      "edge_recall": 0.7209302325581395,
+      "account_recall": 0.8430232558139535,
+      "median_accounts": 3
+    },
+    "All": {
+      "edge_recall": 0.5510183678319933,
+      "account_recall": 0.6903872494313671,
+      "median_accounts": 3.0
+    }
+  },
+  "miss_reasons": [
+    {
+      "method": "Proportional",
+      "reachable_edges": 1958,
+      "traced": 648,
+      "after the trace window": 334,
+      "hop limit reached": 11,
+      "below the follow threshold": 39,
+      "money went back to the victim": 15,
+      "size cap reached": 0,
+      "sender not reached by the trace": 546,
+      "sent before victim money reached the sender": 1,
+      "no victim money left in the sender": 364
+    },
+    {
+      "method": "FIFO",
+      "reachable_edges": 1958,
+      "traced": 342,
+      "after the trace window": 334,
+      "hop limit reached": 1,
+      "below the follow threshold": 2,
+      "money went back to the victim": 9,
+      "size cap reached": 0,
+      "sender not reached by the trace": 667,
+      "sent before victim money reached the sender": 0,
+      "no victim money left in the sender": 603
+    },
+    {
+      "method": "Suspected-first",
+      "reachable_edges": 1958,
+      "traced": 528,
+      "after the trace window": 334,
+      "hop limit reached": 12,
+      "below the follow threshold": 3,
+      "money went back to the victim": 11,
+      "size cap reached": 0,
+      "sender not reached by the trace": 535,
+      "sent before victim money reached the sender": 0,
+      "no victim money left in the sender": 535
+    }
+  ],
+  "sweep_best_edge_recall": {
+    "window_h": 168,
+    "hop_limit": 10,
+    "default": false,
+    "attempts": 370,
+    "edge_recall": 0.5842560993034205,
+    "account_recall": 0.7204015316515316,
+    "median_accounts": 3.0,
+    "p90_accounts": 10.0,
+    "median_edges": 8.0,
+    "laundering_share": 0.48106088261270263,
+    "attributed_share": 0.47062245792987384,
+    "truncated_share": 0.0
+  },
+  "sweep_default": {
+    "window_h": 120,
+    "hop_limit": 6,
+    "default": true,
+    "attempts": 370,
+    "edge_recall": 0.5510183678319933,
+    "account_recall": 0.6903872494313671,
+    "median_accounts": 3.0,
+    "p90_accounts": 8.0,
+    "median_edges": 6.5,
+    "laundering_share": 0.5012232394529323,
+    "attributed_share": 0.4890387022367941,
+    "truncated_share": 0.0
+  },
+  "runtime_s": 87.2
+}

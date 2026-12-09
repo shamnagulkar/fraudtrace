@@ -1,0 +1,169 @@
+{
+  "data_version": "fa774011aab43487422ebf0e2fd05a77d6efd0164931d55e73108801861c42a7",
+  "test_transactions": 845157,
+  "test_positives": 954,
+  "metrics": {
+    "Rule baseline (new payee AND amount > 3x mean)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.00824,
+      "roc_auc": 0.55516,
+      "precision_top_0.5%": 0.09962,
+      "recall_top_0.5%": 0.4413,
+      "precision_top_1.0%": 0.04981,
+      "recall_top_1.0%": 0.4413,
+      "precision_at_100_day_9": 0.35,
+      "precision_at_100_day_10": 0.35
+    },
+    "Logistic regression (B features)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.01822,
+      "roc_auc": 0.93694,
+      "precision_top_0.5%": 0.00805,
+      "recall_top_0.5%": 0.03564,
+      "precision_top_1.0%": 0.01917,
+      "recall_top_1.0%": 0.16981,
+      "precision_at_100_day_9": 0.04,
+      "precision_at_100_day_10": 0.01
+    },
+    "XGBoost A (with payment format)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.36608,
+      "roc_auc": 0.97502,
+      "precision_top_0.5%": 0.13606,
+      "recall_top_0.5%": 0.60273,
+      "precision_top_1.0%": 0.07631,
+      "recall_top_1.0%": 0.6761,
+      "precision_at_100_day_9": 0.87,
+      "precision_at_100_day_10": 0.81
+    },
+    "XGBoost B (no payment format, DEPLOYED)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.34642,
+      "roc_auc": 0.95645,
+      "precision_top_0.5%": 0.1292,
+      "recall_top_0.5%": 0.57233,
+      "precision_top_1.0%": 0.07371,
+      "recall_top_1.0%": 0.65304,
+      "precision_at_100_day_9": 0.86,
+      "precision_at_100_day_10": 0.77
+    },
+    "XGBoost B2 (B without sender_account_age_min)": {
+      "n": 845157,
+      "positives": 954,
+      "pr_auc": 0.13326,
+      "roc_auc": 0.96419,
+      "precision_top_0.5%": 0.07312,
+      "recall_top_0.5%": 0.3239,
+      "precision_top_1.0%": 0.05939,
+      "recall_top_1.0%": 0.52621,
+      "precision_at_100_day_9": 0.42,
+      "precision_at_100_day_10": 0.51
+    }
+  },
+  "reproduces_make_train": {
+    "rule": {
+      "eval_pr_auc": 0.00824,
+      "make_train_pr_auc": 0.00824,
+      "same": true
+    },
+    "logreg": {
+      "eval_pr_auc": 0.01822,
+      "make_train_pr_auc": 0.01822,
+      "same": true
+    },
+    "A": {
+      "eval_pr_auc": 0.36608,
+      "make_train_pr_auc": 0.36608,
+      "same": true
+    },
+    "B": {
+      "eval_pr_auc": 0.34642,
+      "make_train_pr_auc": 0.34642,
+      "same": true
+    },
+    "B2": {
+      "eval_pr_auc": 0.13326,
+      "make_train_pr_auc": 0.13326,
+      "same": true
+    }
+  },
+  "tc6": {
+    "group_size": 52082,
+    "in_top_1pct": 1708,
+    "share_in_top_1pct": 0.03279,
+    "top_1pct_threshold": 0.8456978537715444,
+    "pass": true
+  },
+  "payment_format": [
+    {
+      "payment_format": "ACH",
+      "transactions": 320976,
+      "laundering": 2098,
+      "share_of_all_laundering": 0.8312202852614897,
+      "laundering_rate": 0.006536314241563232
+    },
+    {
+      "payment_format": "Bitcoin",
+      "transactions": 71918,
+      "laundering": 34,
+      "share_of_all_laundering": 0.01347068145800317,
+      "laundering_rate": 0.0004727606440668539
+    },
+    {
+      "payment_format": "Cash",
+      "transactions": 294913,
+      "laundering": 64,
+      "share_of_all_laundering": 0.025356576862123614,
+      "laundering_rate": 0.000217013153031572
+    },
+    {
+      "payment_format": "Cheque",
+      "transactions": 1116568,
+      "laundering": 205,
+      "share_of_all_laundering": 0.0812202852614897,
+      "laundering_rate": 0.0001835983119702517
+    },
+    {
+      "payment_format": "Credit Card",
+      "transactions": 787751,
+      "laundering": 123,
+      "share_of_all_laundering": 0.04873217115689382,
+      "laundering_rate": 0.00015614070943737298
+    },
+    {
+      "payment_format": "Reinvestment",
+      "transactions": 0,
+      "laundering": 0,
+      "share_of_all_laundering": 0.0,
+      "laundering_rate": null
+    },
+    {
+      "payment_format": "Wire",
+      "transactions": 104409,
+      "laundering": 0,
+      "share_of_all_laundering": 0.0,
+      "laundering_rate": 0.0
+    }
+  ],
+  "account_age": [
+    {
+      "group": "laundering",
+      "transactions": 954,
+      "median_days_since_first_seen": 8.37256908416748,
+      "share_first_seen_within_1_day": 0.0880503144654088,
+      "share_first_transaction": 0.06708595387840671
+    },
+    {
+      "group": "not laundering",
+      "transactions": 844203,
+      "median_days_since_first_seen": 8.438888549804688,
+      "share_first_seen_within_1_day": 0.006888153678676811,
+      "share_first_transaction": 0.006468823256965446
+    }
+  ],
+  "runtime_s": 46.4
+}

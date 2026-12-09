@@ -1,0 +1,49 @@
+case,name,method,exact_match,amounts_match,differences,patterns_match,flags_match,conservation,invariants
+B01,Simple chain,Proportional,True,True,0,True,True,PASS,True
+B01,Simple chain,FIFO,True,True,0,True,True,PASS,True
+B01,Simple chain,Suspected-first,True,True,0,True,True,PASS,True
+B02,Mixed balance (report TC11),Proportional,True,True,0,True,True,PASS,True
+B02,Mixed balance (report TC11),FIFO,True,True,0,True,True,PASS,True
+B02,Mixed balance (report TC11),Suspected-first,True,True,0,True,True,PASS,True
+B03,Split-and-merge (report TC8),Proportional,True,True,0,True,True,PASS,True
+B03,Split-and-merge (report TC8),FIFO,True,True,0,True,True,PASS,True
+B03,Split-and-merge (report TC8),Suspected-first,True,True,0,True,True,PASS,True
+B04,Fan-out 1->5 (report TC7),Proportional,True,True,0,True,True,PASS,True
+B04,Fan-out 1->5 (report TC7),FIFO,True,True,0,True,True,PASS,True
+B04,Fan-out 1->5 (report TC7),Suspected-first,True,True,0,True,True,PASS,True
+B05,Cycle A->B->C->A then out (report TC12),Proportional,True,True,0,True,True,PASS,True
+B05,Cycle A->B->C->A then out (report TC12),FIFO,True,True,0,True,True,PASS,True
+B05,Cycle A->B->C->A then out (report TC12),Suspected-first,True,True,0,True,True,PASS,True
+B06,Time order (report TC9),Proportional,True,True,0,True,True,PASS,True
+B06,Time order (report TC9),FIFO,True,True,0,True,True,PASS,True
+B06,Time order (report TC9),Suspected-first,True,True,0,True,True,PASS,True
+B07a,Time window (report TC10),Proportional,True,True,0,True,True,PASS,True
+B07a,Time window (report TC10),FIFO,True,True,0,True,True,PASS,True
+B07a,Time window (report TC10),Suspected-first,True,True,0,True,True,PASS,True
+B07b,Hop limit (report TC10),Proportional,True,True,0,True,True,PASS,True
+B07b,Hop limit (report TC10),FIFO,True,True,0,True,True,PASS,True
+B07b,Hop limit (report TC10),Suspected-first,True,True,0,True,True,PASS,True
+B08,Self-transfer,Proportional,True,True,0,True,True,PASS,True
+B08,Self-transfer,FIFO,True,True,0,True,True,PASS,True
+B08,Self-transfer,Suspected-first,True,True,0,True,True,PASS,True
+B09,Unexplained shortfall (report TC13),Proportional,True,True,0,True,True,PASS,True
+B09,Unexplained shortfall (report TC13),FIFO,True,True,0,True,True,PASS,True
+B09,Unexplained shortfall (report TC13),Suspected-first,True,True,0,True,True,PASS,True
+B10,Downstream mixing,Proportional,True,True,0,True,True,PASS,True
+B10,Downstream mixing,FIFO,True,True,0,True,True,PASS,True
+B10,Downstream mixing,Suspected-first,True,True,0,True,True,PASS,True
+B11,Below follow-threshold,Proportional,True,True,0,True,True,PASS,True
+B11,Below follow-threshold,FIFO,True,True,0,True,True,PASS,True
+B11,Below follow-threshold,Suspected-first,True,True,0,True,True,PASS,True
+B12,Fan-out + fan-in + split-merge with 3 branches,Proportional,True,True,0,True,True,PASS,True
+B12,Fan-out + fan-in + split-merge with 3 branches,FIFO,True,True,0,True,True,PASS,True
+B12,Fan-out + fan-in + split-merge with 3 branches,Suspected-first,True,True,0,True,True,PASS,True
+B13,Size cap,Proportional,True,True,0,True,True,PASS,True
+B13,Size cap,FIFO,True,True,0,True,True,PASS,True
+B13,Size cap,Suspected-first,True,True,0,True,True,PASS,True
+B14,Money sent back to the victim,Proportional,True,True,0,True,True,PASS,True
+B14,Money sent back to the victim,FIFO,True,True,0,True,True,PASS,True
+B14,Money sent back to the victim,Suspected-first,True,True,0,True,True,PASS,True
+B15,Fan-in 5->1 (report TC7),Proportional,True,True,0,True,True,PASS,True
+B15,Fan-in 5->1 (report TC7),FIFO,True,True,0,True,True,PASS,True
+B15,Fan-in 5->1 (report TC7),Suspected-first,True,True,0,True,True,PASS,True

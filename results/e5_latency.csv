@@ -1,0 +1,10 @@
+measurement,n,p50_ms,p95_ms,max_ms,mean_ms,target
+"Trace request (POST /trace, patterns included)",100,9.4,30.8,40.3,13.6,"NFR1 p95 ≤ 5,000 ms"
+  of which engine runtime,100,8,29,38,11.8,
+Sensitivity request (3 methods),100,26.4,67.2,111.7,33.8,
+"Risk explain, 100 edges in one request",20,20.3,22.8,30.3,21.1,
+"Risk explain, one edge per request",100,3.2,3.5,3.9,3.3,
+"Risk explain, all edges of a trace",100,5.8,13.6,15.3,6.9,
+Report: collect inputs (explain + source record),100,8.4,16.4,18.3,9.5,
+Report: PDF rendering (with sensitivity),100,2.6,5.8,12.9,3.0,"NFR3 ≤ 5,000 ms"
+"Report: collect + render (sum of p95s, upper bound)",100,,22.2,,,"NFR3 ≤ 5,000 ms"

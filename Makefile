@@ -39,7 +39,7 @@ define not_yet
 @echo "'make $@' is implemented in milestone $(1) (see docs/07_ROADMAP.md)."; exit 1
 endef
 
-.PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
+.PHONY: reproduce help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend test-e2e benchmark-keys \
         db-setup data verify-data trace openapi latency train seed demo-reset eval run-analytics run-backend run-frontend \
         start stop run-backend-e2e
@@ -115,8 +115,13 @@ seed: ## Create the 40 simulated demo cases; needs run-analytics + run-backend (
 demo-reset: ## Wipe cases/runs/notes/decisions/reports/audit from the demo DB (users kept), then make seed; asks first (M9)
 	MYSQL_BIN=$(MYSQL_BIN) $(ROOT)/scripts/demo_reset.sh
 
-eval: ## Run all evaluation experiments into results/ (M10)
-	$(call not_yet,M10)
+eval: ## Run evaluation E1-E5 into results/ (M10; needs make data, make train, make seed). Only some: make eval E="e2 e3"
+	cd $(ROOT) && $(PY) -m fraudtrace.eval.run $(E)
+
+reproduce: ## From the raw CSVs: make data, make train, make eval (about 12 min; stop the analytics API first)
+	$(MAKE) data
+	$(MAKE) train
+	$(MAKE) eval
 
 openapi: ## Write the analytics API contract to docs/openapi-analytics.json (M4)
 	cd $(ROOT) && $(PY) -m fraudtrace.api.export_openapi

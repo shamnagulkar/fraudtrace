@@ -1,0 +1,4 @@
+which,tx_id,score,reasons
+highest-scored,1928517,0.9898374485214262,"First ever payment from this account to this payee. / The sender's first transaction in this dataset was 7.5 days earlier. / Amount of 19,845.21 USD."
+middle,4996541,0.9659348712906195,"First ever payment from this account to this payee. / The sender's first transaction in this dataset was 9.6 days earlier. / The sender has fewer than 3 earlier payments, so its usual amount is unknown."
+lowest-scored,4756603,0.012184458675902074,The sender's first transaction in this dataset was 8.5 days earlier. / Receiver got money from 2 different account(s) in the previous 24 h. / Sent 10.1 hours after the account received funds.

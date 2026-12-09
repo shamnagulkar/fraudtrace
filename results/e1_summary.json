@@ -1,0 +1,9 @@
+{
+  "items": 48,
+  "cases": 16,
+  "methods": 3,
+  "exact_match_rate": 1.0,
+  "conservation_pass_rate": 1.0,
+  "invariants_pass_rate": 1.0,
+  "failures": []
+}
