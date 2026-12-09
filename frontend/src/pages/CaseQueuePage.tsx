@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { endpoints } from '../api/endpoints'
-import { Banner, Button, Card, Empty, inputClass, primaryLinkClass, RiskBadge, Spinner, StatusPill } from '../components/ui'
-import { appTime, METHOD_LABEL, OUTCOME_LABEL, usd } from '../lib/format'
+import { Banner, Button, Card, Empty, Field, inputClass, primaryLinkClass, RiskBadge, Spinner, StatusPill } from '../components/ui'
+import { appTime, METHOD_LABEL, OUTCOME_LABEL, plural, usd } from '../lib/format'
 
 const PAGE_SIZE = 20
 
@@ -13,13 +13,16 @@ export default function CaseQueuePage() {
   const [status, setStatus] = useState('')
   const [origin, setOrigin] = useState('')
   const [sort, setSort] = useState('risk')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const filtered = Boolean(status || origin || from || to)
   const [page, setPage] = useState(0)
   const q = useQuery({
-    queryKey: ['cases', status, origin, sort, page],
-    queryFn: () => endpoints.cases({ status, origin, sort, page, size: PAGE_SIZE }),
+    queryKey: ['cases', status, origin, from, to, sort, page],
+    queryFn: () => endpoints.cases({ status, origin, from, to, sort, page, size: PAGE_SIZE }),
   })
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1
-  const select = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLSelectElement>) => { setter(e.target.value); setPage(0) }
+  const select = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => { setter(e.target.value); setPage(0) }
 
   return (
     <Card
@@ -27,25 +30,34 @@ export default function CaseQueuePage() {
       actions={<Link to="/cases/new" className={primaryLinkClass}>New case</Link>}
     >
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <label className="text-xs text-slate-600">Status
-          <select className={`${inputClass} mt-1 w-36`} value={status} onChange={select(setStatus)}>
+        <div className="w-36"><Field label="Status">
+          <select className={inputClass} value={status} onChange={select(setStatus)}>
             <option value="">All</option><option value="OPEN">Open</option><option value="IN_REVIEW">In review</option><option value="CLOSED">Closed</option>
           </select>
-        </label>
-        <label className="text-xs text-slate-600">Origin
-          <select className={`${inputClass} mt-1 w-44`} value={origin} onChange={select(setOrigin)}>
+        </Field></div>
+        <div className="w-44"><Field label="Origin">
+          <select className={inputClass} value={origin} onChange={select(setOrigin)}>
             <option value="">All</option><option value="SIMULATED_COMPLAINT">Simulated complaint</option><option value="MANUAL">Manual</option>
           </select>
-        </label>
-        <label className="text-xs text-slate-600">Sort by
-          <select className={`${inputClass} mt-1 w-44`} value={sort} onChange={select(setSort)}>
+        </Field></div>
+        <div className="w-40"><Field label="Opened from">
+          <input type="date" className={inputClass} value={from} max={to || undefined} onChange={select(setFrom)} />
+        </Field></div>
+        <div className="w-40"><Field label="Opened to">
+          <input type="date" className={inputClass} value={to} min={from || undefined} onChange={select(setTo)} />
+        </Field></div>
+        {filtered && <Button variant="ghost" onClick={() => { setStatus(''); setOrigin(''); setFrom(''); setTo(''); setPage(0) }}>Clear filters</Button>}
+        <div className="ml-auto w-44"><Field label="Sort by">
+          <select className={inputClass} value={sort} onChange={select(setSort)}>
             <option value="risk">Source risk score</option><option value="date">Newest first</option>
           </select>
-        </label>
+        </Field></div>
       </div>
       {q.isLoading && <Spinner label="Loading cases…" />}
       {q.error && <Banner tone="error">{q.error.message}</Banner>}
-      {q.data && q.data.items.length === 0 && <Empty>No cases match these filters.</Empty>}
+      {q.data && q.data.items.length === 0 && (filtered
+        ? <Empty>No cases match these filters.</Empty>
+        : <Empty>No cases yet. Use "New case" to open one from a transaction search.</Empty>)}
       {q.data && q.data.items.length > 0 && (
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
@@ -64,7 +76,7 @@ export default function CaseQueuePage() {
                 <td className="pr-3 text-slate-500">{appTime(c.createdAt)}</td>
                 <td className="pr-3 text-right tabular-nums">{usd(c.sourceAmountUsd)}</td>
                 <td className="pr-3"><RiskBadge score={c.sourceRiskScore} /></td>
-                <td className="pr-3 text-slate-600">{c.lastTrace ? `${METHOD_LABEL[c.lastTrace.method]} · ${c.lastTrace.accounts} accounts` : '—'}</td>
+                <td className="pr-3 text-slate-600">{c.lastTrace ? `${METHOD_LABEL[c.lastTrace.method]} · ${plural(c.lastTrace.accounts, 'account')}` : '—'}</td>
                 <td className="pr-3 text-slate-600">{c.decision ? OUTCOME_LABEL[c.decision] : <span className="text-slate-400">not reviewed</span>}</td>
                 <td className="text-slate-600">{c.assignedTo ?? '—'}</td>
               </tr>

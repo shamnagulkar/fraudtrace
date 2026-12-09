@@ -41,7 +41,8 @@ endef
 
 .PHONY: help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend test-e2e benchmark-keys \
-        db-setup data verify-data trace openapi latency train seed eval run-analytics run-backend run-frontend
+        db-setup data verify-data trace openapi latency train seed demo-reset eval run-analytics run-backend run-frontend \
+        start stop run-backend-e2e
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -111,6 +112,9 @@ train: ## Train the risk model, write tx_features/tx_scores, metrics -> results/
 seed: ## Create the 40 simulated demo cases; needs run-analytics + run-backend (M6)
 	cd $(ROOT) && $(PY) -m fraudtrace.seed.make_seed_cases
 
+demo-reset: ## Wipe cases/runs/notes/decisions/reports/audit from the demo DB (users kept), then make seed; asks first (M9)
+	MYSQL_BIN=$(MYSQL_BIN) $(ROOT)/scripts/demo_reset.sh
+
 eval: ## Run all evaluation experiments into results/ (M10)
 	$(call not_yet,M10)
 
@@ -125,8 +129,17 @@ run-analytics: ## Analytics API (FastAPI) on 127.0.0.1:8001, key from .env (M4)
 	    $(if $(wildcard $(ROOT)/.env),--env-file $(ROOT)/.env)
 
 # --- Run ------------------------------------------------------------------------
+start: ## Start MySQL, analytics, backend and frontend in order, waiting for each to be healthy (M9)
+	MYSQL_BIN=$(MYSQL_BIN) $(ROOT)/scripts/start.sh
+
+stop: ## Stop frontend, backend and analytics (MySQL keeps running) (M9)
+	$(ROOT)/scripts/stop.sh
+
 run-backend: ## Spring Boot on port 8080
 	$(MVN) spring-boot:run
 
 run-frontend: ## Vite dev server on port 5173
 	$(NPM) run dev
+
+run-backend-e2e: ## Backend for the Playwright test only: port 8081, database fraudtrace_test, wiped at start (M9)
+	$(MVN) -q spring-boot:run -Dspring-boot.run.profiles=e2e

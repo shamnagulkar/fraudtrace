@@ -104,7 +104,12 @@ export default function CaseWorkspacePage() {
   })
 
   if (caseQ.isLoading) return <Spinner label="Opening case…" />
-  if (caseQ.error || !c) return <Banner tone="error">{caseQ.error?.message ?? 'Case not found'}</Banner>
+  if (caseQ.error || !c) return (
+    <div className="space-y-3">
+      <Banner tone="error">{caseQ.error?.message ?? 'Case not found'}</Banner>
+      <Link to="/cases" className="text-sm text-accent-700 hover:underline">← Back to the case queue</Link>
+    </div>
+  )
   const running = trace.isPending || sens.isPending
   const actionError = trace.error ?? sens.error ?? update.error ?? report.error
 

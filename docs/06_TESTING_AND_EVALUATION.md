@@ -61,7 +61,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 - TC15: no API exists that links a message to a transaction. Message evidence is attached only to a case, with source = VICTIM_SUPPLIED.
 
 ### 1.4 Frontend
-Component tests for the evidence panel and decision form (Vitest + Testing Library). One Playwright smoke test: login → open case → run trace → graph renders → generate report.
+Component tests for the evidence panel and decision form (Vitest + Testing Library). One Playwright end-to-end test (M9, `make test-e2e`): login → new case → open it from the queue → run trace → sensitivity → open a pattern → note → decision → generate report → download the PDF → admin sees every step in the audit log. It runs on its own backend (profile `e2e`, port 8081, database `fraudtrace_test` wiped at start) and its own Vite (5174), so it never changes the demo database (D49).
 
 ## 2. Evaluation experiments (`make eval` → `results/`)
 ### E1 Attribution correctness (benchmark)

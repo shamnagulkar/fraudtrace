@@ -139,7 +139,7 @@ Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported 
 |---|---|---|
 | `POST /auth/login` | — | → `{token, expiresAt, user}`; audit success/failure |
 | `GET /auth/me` | any | |
-| `GET /cases?status=&sort=risk|date&page=` | any | queue |
+| `GET /cases?status=&origin=&from=&to=&sort=risk|date&page=` | any | queue; `from`/`to` = yyyy-MM-dd (UTC, inclusive) on the day the case was opened (M9) |
 | `POST /cases` | any | `{sourceTxId, complaintSummary}`; validates the tx exists via analytics |
 | `GET /cases/{id}` | any | case + latest decision + trace run list + message evidence + notes; audit CASE_VIEW |
 | `PATCH /cases/{id}` | any | `{status?, assignedTo?}` |

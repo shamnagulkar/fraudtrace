@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { TraceParamsInput } from '../../api/endpoints'
 import type { Method, TraceRunSummary } from '../../api/types'
 import { BOUNDS } from '../../config'
-import { appTime, METHOD_LABEL, usd } from '../../lib/format'
+import { appTime, METHOD_LABEL, plural, usd } from '../../lib/format'
 import { Button, Field, inputClass } from '../ui'
 
 const RUNS_SHOWN = 5
@@ -62,7 +62,7 @@ export default function ParametersPanel({ running, onRun, onSensitivity, runs, c
         </div>
         <Field label="Opening balance">
           <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as 'ESTIMATED' | 'ZERO')}>
-            <option value="ESTIMATED">Estimated lower bound (default)</option>
+            <option value="ESTIMATED">Estimated (default)</option>
             <option value="ZERO">Assume zero</option>
           </select>
         </Field>
@@ -82,7 +82,7 @@ export default function ParametersPanel({ running, onRun, onSensitivity, runs, c
             <li key={r.id}>
               <button onClick={() => onOpenRun(r.id)}
                 className={`w-full rounded-md border px-2 py-1.5 text-left text-xs ${r.id === currentRunId ? 'border-accent-600 bg-accent-50' : 'border-slate-200 hover:bg-slate-50'}`}>
-                <div className="flex justify-between font-medium text-slate-700"><span>#{r.id} {METHOD_LABEL[r.method]}</span><span>{r.accounts} accounts</span></div>
+                <div className="flex justify-between font-medium text-slate-700"><span>#{r.id} {METHOD_LABEL[r.method]}</span><span>{plural(r.accounts, 'account')}</span></div>
                 <div className="flex justify-between text-slate-500"><span>{appTime(r.createdAt)} · {r.createdBy}</span><span>held {usd(r.totalAttributedHeldUsd)}</span></div>
                 {r.truncated && <div className="text-amber-700">stopped at size cap</div>}
               </button>

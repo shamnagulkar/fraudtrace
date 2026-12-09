@@ -1,7 +1,7 @@
 import type { TraceRun } from '../../api/types'
 import { dataTime, riskBand, RISK_COLOURS, usd } from '../../lib/format'
 
-const W = 900, LANE = 22, LEFT = 46, RIGHT = 12, TOP = 8
+const W = 900, LANE = 26, LEFT = 56, RIGHT = 40, TOP = 8
 
 const minutes = (iso: string) => Date.parse(`${iso.length === 16 ? `${iso}:00` : iso}Z`) / 60000
 
@@ -14,7 +14,7 @@ export default function Timeline({ run, scores, selectedId, onSelect }: {
   const t0 = minutes(run.result.source.ts)
   const t1 = Math.max(t0 + 60, ...edges.map((e) => minutes(e.ts)))
   const hops = Math.max(...edges.map((e) => e.hop))
-  const h = TOP + hops * LANE + 22
+  const h = TOP + hops * LANE + 26
   const x = (iso: string) => LEFT + ((minutes(iso) - t0) / (t1 - t0)) * (W - LEFT - RIGHT)
   const maxAttr = Math.max(...edges.map((e) => e.attributed_usd), 1)
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => t0 + f * (t1 - t0))
@@ -23,13 +23,13 @@ export default function Timeline({ run, scores, selectedId, onSelect }: {
       {Array.from({ length: hops }, (_, i) => (
         <g key={i}>
           <line x1={LEFT} x2={W - RIGHT} y1={TOP + i * LANE + LANE / 2} y2={TOP + i * LANE + LANE / 2} stroke="#e2e8f0" />
-          <text x={4} y={TOP + i * LANE + LANE / 2 + 3} fontSize="9" fill="#64748b">hop {i + 1}</text>
+          <text x={4} y={TOP + i * LANE + LANE / 2 + 3} fontSize="12" fill="#64748b">hop {i + 1}</text>
         </g>
       ))}
       {ticks.map((t) => {
         const tx = LEFT + ((t - t0) / (t1 - t0)) * (W - LEFT - RIGHT)
         const label = dataTime(new Date(t * 60000).toISOString())
-        return <text key={t} x={tx} y={h - 6} fontSize="9" fill="#94a3b8" textAnchor="middle">{label.slice(5)}</text>
+        return <text key={t} x={tx} y={h - 6} fontSize="12" fill="#64748b" textAnchor="middle">{label.slice(5)}</text>
       })}
       {edges.map((e) => {
         const id = `tx:${e.tx_id}`

@@ -20,7 +20,7 @@ interface Props {
 
 const STYLE: cytoscape.StylesheetJson = [
   { selector: 'node', style: {
-    width: 'data(size)', height: 'data(size)', label: 'data(label)', 'font-size': 9, 'text-wrap': 'wrap',
+    width: 'data(size)', height: 'data(size)', label: 'data(label)', 'font-size': 11, 'text-wrap': 'wrap',
     'text-valign': 'bottom', 'text-margin-y': 4, color: '#334155', 'background-color': '#dbe7fe',
     'border-width': 1.5, 'border-color': '#2557c7', 'text-background-color': '#ffffff', 'text-background-opacity': 0.8,
     'text-background-padding': '1px' } },
@@ -30,7 +30,7 @@ const STYLE: cytoscape.StylesheetJson = [
   { selector: 'node[kind = "exit"]', style: { 'background-color': '#ffffff', 'border-color': '#94a3b8', 'border-style': 'dashed', 'font-size': 8, color: '#64748b' } },
   { selector: 'edge', style: {
     width: 'data(width)', 'line-color': 'data(colour)', 'target-arrow-color': 'data(colour)', 'target-arrow-shape': 'triangle',
-    'arrow-scale': 0.8, 'curve-style': 'bezier', label: 'data(label)', 'font-size': 8, color: '#475569',
+    'arrow-scale': 0.8, 'curve-style': 'bezier', label: 'data(label)', 'font-size': 10, color: '#475569',
     'text-background-color': '#ffffff', 'text-background-opacity': 0.85, 'text-background-padding': '1px', 'text-rotation': 'autorotate' } },
   { selector: 'edge[?dashed]', style: { 'line-style': 'dashed' } },
   { selector: '.selected', style: { 'overlay-color': '#2557c7', 'overlay-opacity': 0.18, 'overlay-padding': 4 } },
@@ -58,7 +58,7 @@ export default function TraceGraph({ model, selectedId, highlight, onSelect, onE
     const instance = cytoscape({ container: box.current, elements: elements(model), style: STYLE,
       wheelSensitivity: 0.3, minZoom: 0.1, maxZoom: 1.6 })   // max zoom keeps a 2-node graph from filling the screen
     // After every run the layout fits the whole graph into the box; a resize of the box fits it again.
-    instance.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 18, rankSep: 90, edgeSep: 6, fit: true, padding: FIT_PADDING } as cytoscape.LayoutOptions).run()
+    instance.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 22, rankSep: 100, edgeSep: 6, fit: true, padding: FIT_PADDING } as cytoscape.LayoutOptions).run()
     const observer = new ResizeObserver(() => { instance.resize(); instance.fit(undefined, FIT_PADDING) })
     observer.observe(box.current)
     instance.on('tap', 'node', (ev) => {

@@ -10,7 +10,9 @@ export default function ReportsTable({ reports, onDownload, showCase = true }: {
 }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
-  if (reports.length === 0) return <Empty>No reports yet. Open a case, run a trace and press "Generate report".</Empty>
+  if (reports.length === 0) return <Empty>{showCase
+    ? 'No reports yet. Open a case, run a trace and press "Generate report".'
+    : 'No reports for this case yet. Run a trace and press "Generate report".'}</Empty>
   async function download(r: ReportDto) {
     setError(null)
     setBusy(r.id)

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { endpoints } from '../api/endpoints'
 import type { TransactionRecord } from '../api/types'
@@ -17,6 +17,14 @@ export default function NewCasePage() {
   const [filters, setFilters] = useState<typeof EMPTY | null>(null)
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<TransactionRecord | null>(null)
+  // Selecting a row (the list can be 50 rows long) brings the "Open a case" form into view.
+  const createRef = useRef<HTMLDivElement>(null)
+  const summaryRef = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (!selected) return
+    createRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    summaryRef.current?.focus({ preventScroll: true })
+  }, [selected])
   const [summary, setSummary] = useState('')
 
   const search = useQuery({
@@ -43,8 +51,8 @@ export default function NewCasePage() {
         <form onSubmit={submit} className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
           <Field label="Bank"><input className={inputClass} value={form.bank} onChange={set('bank')} placeholder="e.g. 70" /></Field>
           <Field label="Account"><input className={inputClass} value={form.account} onChange={set('account')} placeholder="e.g. 100428660" /></Field>
-          <Field label="From"><input className={inputClass} type="datetime-local" value={form.from_ts} onChange={set('from_ts')} /></Field>
-          <Field label="To"><input className={inputClass} type="datetime-local" value={form.to_ts} onChange={set('to_ts')} /></Field>
+          <Field label="From time"><input className={inputClass} type="datetime-local" value={form.from_ts} onChange={set('from_ts')} /></Field>
+          <Field label="To time"><input className={inputClass} type="datetime-local" value={form.to_ts} onChange={set('to_ts')} /></Field>
           <Field label="Min USD"><input className={inputClass} type="number" min="0" value={form.min_usd} onChange={set('min_usd')} /></Field>
           <Field label="Max USD"><input className={inputClass} type="number" min="0" value={form.max_usd} onChange={set('max_usd')} /></Field>
           <div className="flex items-end"><Button variant="primary" type="submit" className="w-full justify-center">Search</Button></div>
@@ -62,7 +70,7 @@ export default function NewCasePage() {
               <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <tr><th className="py-2 pr-3 font-medium">Tx</th><th className="pr-3 font-medium">Time</th><th className="pr-3 font-medium">From</th>
                   <th className="pr-3 font-medium">To</th><th className="pr-3 text-right font-medium">Amount</th>
-                  <th className="pr-3 text-right font-medium">USD</th><th className="pr-3 font-medium">Format</th><th className="font-medium">Risk</th></tr>
+                  <th className="pr-3 text-right font-medium">USD</th><th className="pr-3 font-medium">Format</th><th className="pr-3 font-medium">Risk</th><th /></tr>
               </thead>
               <tbody>
                 {search.data.items.map((t) => (
@@ -77,7 +85,13 @@ export default function NewCasePage() {
                     <td className="pr-3 text-right tabular-nums">{usd(t.amount_paid)} {t.payment_currency}</td>
                     <td className="pr-3 text-right tabular-nums">{usd(t.amount_usd)}</td>
                     <td className="pr-3">{t.payment_format}</td>
-                    <td><RiskBadge score={t.risk_score} status={t.risk_score_status} /></td>
+                    <td className="pr-3"><RiskBadge score={t.risk_score} status={t.risk_score_status} /></td>
+                    <td className="text-right">
+                      {t.is_self_transfer
+                        ? <span className="text-xs">self-transfer</span>
+                        : <button type="button" className="text-xs font-medium text-accent-700 hover:underline" aria-label={`Select transaction ${t.tx_id}`}
+                          onClick={(e) => { e.stopPropagation(); setSelected(t) }}>{selected?.tx_id === t.tx_id ? 'Selected' : 'Select'}</button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -94,18 +108,18 @@ export default function NewCasePage() {
       )}
 
       {selected && (
-        <Card title={`Open a case for transaction ${selected.tx_id}`}>
+        <div ref={createRef}><Card title={`Open a case for transaction ${selected.tx_id}`}>
           <div className="space-y-3">
             <p className="text-slate-600">{dataTime(selected.ts)} · {selected.from_key} → {selected.to_key} · {usd(selected.amount_usd)} USD</p>
             <Field label="Complaint summary" hint="What the customer reported, in neutral words (max 1000 characters).">
-              <textarea className={`${inputClass} h-20`} maxLength={1000} value={summary} onChange={(e) => setSummary(e.target.value)} />
+              <textarea ref={summaryRef} className={`${inputClass} h-20`} maxLength={1000} value={summary} onChange={(e) => setSummary(e.target.value)} />
             </Field>
             {create.error && <Banner tone="error">{create.error.message}</Banner>}
             <Button variant="primary" disabled={create.isPending} onClick={() => create.mutate()}>
               {create.isPending ? 'Creating…' : 'Create case'}
             </Button>
           </div>
-        </Card>
+        </Card></div>
       )}
     </div>
   )

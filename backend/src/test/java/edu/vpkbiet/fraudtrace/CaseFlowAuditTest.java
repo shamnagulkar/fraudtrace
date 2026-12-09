@@ -171,6 +171,13 @@ class CaseFlowAuditTest extends MockedAnalyticsTest {
         mvc.perform(as(inv, HttpMethod.PATCH, "/api/cases/" + first, Map.of("sourceTxId", 5))).andExpect(status().isBadRequest());
         mvc.perform(as(inv, HttpMethod.GET, "/api/cases?status=IN_REVIEW")).andExpect(jsonPath("$.total").value(1));
         mvc.perform(as(inv, HttpMethod.GET, "/api/cases?size=1000")).andExpect(status().isBadRequest());
+        // date filter on the day the case was opened (UTC, both ends inclusive)
+        String today = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+        String tomorrow = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1).toString();
+        mvc.perform(as(inv, HttpMethod.GET, "/api/cases?from=" + today + "&to=" + today)).andExpect(jsonPath("$.total").value(2));
+        mvc.perform(as(inv, HttpMethod.GET, "/api/cases?from=" + tomorrow)).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(as(inv, HttpMethod.GET, "/api/cases?from=" + tomorrow + "&to=" + today)).andExpect(status().isBadRequest());
+        mvc.perform(as(inv, HttpMethod.GET, "/api/cases?from=yesterday")).andExpect(status().isBadRequest());
         assertThat(auditRows()).filteredOn(r -> "CASE_CREATE".equals(r.get("action"))).hasSize(2);
     }
 }

@@ -25,3 +25,6 @@ frontend/dist/
 .idea/
 .vscode/
 *.iml
+
+# Service logs from make start
+/logs/

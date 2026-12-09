@@ -25,7 +25,7 @@ export const endpoints = {
   login: (username: string, password: string) => api<LoginResponse>('POST', '/auth/login', { username, password }),
   me: () => api<User>('GET', '/auth/me'),
 
-  cases: (f: { status?: string; origin?: string; sort?: string; page?: number; size?: number }) =>
+  cases: (f: { status?: string; origin?: string; from?: string; to?: string; sort?: string; page?: number; size?: number }) =>
     api<Page<CaseSummary>>('GET', `/cases${qs(f)}`),
   createCase: (sourceTxId: number, complaintSummary: string) =>
     api<CaseSummary>('POST', '/cases', { sourceTxId, complaintSummary }),

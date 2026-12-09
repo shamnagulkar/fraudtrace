@@ -56,11 +56,16 @@ public class CaseController {
         this.maxSize = props.pageSizeMax();
     }
 
-    /** The case queue (S2). sort=risk (default: highest source risk score first) or sort=date (newest first). */
+    /**
+     * The case queue (S2). sort=risk (default: highest source risk score first) or sort=date (newest
+     * first). from/to (yyyy-MM-dd, UTC, both inclusive) filter on the day the case was opened.
+     */
     @GetMapping
     @Transactional(readOnly = true)
     public PageDto<CaseSummary> list(@RequestParam(required = false) CaseStatus status,
                                      @RequestParam(required = false) CaseOrigin origin,
+                                     @RequestParam(required = false) java.time.LocalDate from,
+                                     @RequestParam(required = false) java.time.LocalDate to,
                                      @RequestParam(defaultValue = "risk") String sort,
                                      @RequestParam(defaultValue = "0") int page,
                                      @RequestParam(defaultValue = "20") int size) {
@@ -72,7 +77,12 @@ public class CaseController {
         };
         PageRequest request = PageDto.request(page, size, maxSize).withSort(order);
         Map<Long, String> names = directory.usernames();
-        return PageDto.of(cases.search(status, origin, request).map(c -> service.summary(c, names)));
+        java.time.Instant fromAt = from == null ? null : from.atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        java.time.Instant toAt = to == null ? null : to.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        if (fromAt != null && toAt != null && !fromAt.isBefore(toAt)) {
+            throw ApiException.badRequest("from must not be after to");
+        }
+        return PageDto.of(cases.search(status, origin, fromAt, toAt, request).map(c -> service.summary(c, names)));
     }
 
     @PostMapping

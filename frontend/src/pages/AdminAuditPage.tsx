@@ -46,13 +46,13 @@ export default function AdminAuditPage() {
           </thead>
           <tbody>
             {q.data.items.map((a) => (
-              <tr key={a.id} className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-3 whitespace-nowrap text-slate-500">{appTime(a.createdAt)}</td>
+              <tr key={a.id} className="border-b border-slate-100 align-top [&>td]:py-1.5">
+                <td className="pr-3 whitespace-nowrap text-slate-500">{appTime(a.createdAt)}</td>
                 <td className="pr-3">{a.username ?? '—'}</td>
                 <td className="pr-3 font-mono text-xs">{a.action}</td>
-                <td className="pr-3 text-slate-600">{a.entityType ? `${a.entityType.toLowerCase()} ${a.entityId ?? ''}` : '—'}</td>
+                <td className="pr-3 whitespace-nowrap text-slate-600">{a.entityType ? `${a.entityType.toLowerCase().replace('_', ' ')} ${a.entityId ?? ''}` : '—'}</td>
                 <td className="pr-3">{a.success ? <span className="text-emerald-700">ok</span> : <span className="text-red-700">failed</span>}</td>
-                <td className="pr-3 font-mono text-xs text-slate-500">{a.detailsJson ?? ''}</td>
+                <td className="pr-3 font-mono text-xs break-all text-slate-500">{a.detailsJson ?? ''}</td>
                 <td className="text-xs text-slate-400">{a.ip}</td>
               </tr>
             ))}

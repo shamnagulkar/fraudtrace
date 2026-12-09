@@ -175,3 +175,27 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 **Tests** (`make test`, exit 0): analytics 237, backend **48** (+8 ReportTest: TC4, TC16, reviewed, sections in order, SHA-256 + tamper check, sensitivity, analytics down, lists/rules, symbols; +1 ReportPdfTest NFR3; TC17 now uses the report as its 4th action; label-leak session includes the report endpoints), frontend **60** (+merged edges, money box, decision default run, header values, runs toggle, reports table). `make test-e2e` passes: … → decision → generate report → Reviewed row → PDF download.
 - Report time: 112 ms on the largest seed trace; 492 ms for 1000 accounts / 5000 transfers.
 - Fixed while testing: the diagram floated to a later page (strict image order + keep heading with it); "−" vanished from an assumption (non-Latin-1 symbols now written out); the `sha256` column is `CHAR(64)`.
+
+## M9 Integration + E2E — done (9 Dec 2026) · tag `v1.0-mvp`
+
+**Built**
+- `make start` / `make stop` (`scripts/start.sh`, `scripts/stop.sh`): MySQL → analytics → backend → frontend, each waited on with a health check (about 7 s when already built); prints http://localhost:5173 and where the passwords are (`SEED_*_PASSWORD` in `.env`). Logs in `logs/` (git-ignored).
+- `make demo-reset` (`scripts/demo_reset.sh`): shows the row counts, asks for `RESET`, deletes cases, trace runs, notes, decisions, message evidence, reports (rows + PDFs) and audit rows (users kept), resets the ids and re-runs `make seed`. Same case numbers afterwards (checked: FT-2026-0037 = tx 1470332).
+- **Isolated e2e** (D49): Playwright starts its own backend (profile `e2e`, port 8081, `fraudtrace_test` wiped by `E2eDatabaseConfig`, which refuses non-`_test` databases) and its own Vite on 5174. The test covers the full flow: login → new case from a transaction search → open from the queue → run trace → sensitivity → open a pattern → note → decision → generate report → download PDF (`%PDF-`) → reload shows the note and decision → admin audit log shows CASE_CREATE, CASE_VIEW, TRACE_RUN, TRACE_SENSITIVITY, NOTE_ADD, DECISION_SET, REPORT_GENERATE. Demo row counts were identical before and after.
+- `docs/DEMO_SCRIPT.md`: 10-minute walkthrough with FT-2026-0037 (fan-out + rapid pass-through, main), FT-2026-0015 (split-merge) and FT-2026-0007 (negative control).
+
+**Screen review fixes**
+- Case queue: date filter "Opened from / to" (05_UI S2, new `from`/`to` on `GET /api/cases`), "Clear filters", and an empty queue says "No cases yet…" instead of "No cases match these filters".
+- New case: every result row has a real **Select** button (rows were mouse-only); selecting scrolls to the "Open a case" form and puts the cursor in the complaint box; time fields renamed "From time / To time".
+- Form labels: `Field` now links label and control by id, so a dropdown is no longer named after all its options, and the hint is the control's description (accessibility; new Vitest test).
+- "1 accounts" / "1 transfers" → correct plurals (run list, patterns, decision run picker, queue).
+- Opening-balance option shortened to "Estimated (default)" (it was cut off in the panel).
+- Case not found: a link back to the queue instead of a dead end.
+- Reports card in a case: "No reports for this case yet…" (it said "Open a case…").
+- Timeline: hop and time labels were about 6 px on screen; now readable.
+- Graph: a little more spacing and larger labels, so edge labels clear node labels.
+- Audit log: rows aligned at the top, entity on one line ("trace run 44"), long details wrap.
+- `scripts/env_value.sh`: a key missing from `.env` no longer stops a script (found when `make demo-reset` stopped after the wipe, before re-seeding).
+
+**Tests** (`make test`, exit code 0; `make test-e2e` passed)
+- analytics 237 passed · backend 48 passed (case date filter added to `CaseFlowAuditTest`) · frontend 61 passed · e2e 1 passed (about 8 s).

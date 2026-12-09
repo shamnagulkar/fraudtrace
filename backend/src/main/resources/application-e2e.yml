@@ -1,0 +1,16 @@
+# Profile "e2e" (make run-backend-e2e): the backend that the Playwright test talks to. It must never
+# touch the demo database, so it uses fraudtrace_test, which is wiped and re-migrated at every start
+# (E2eDatabaseConfig refuses any database whose name does not end in _test). Port 8081, so it runs
+# next to the demo backend on 8080. Users admin/inv1/inv2 are created from .env as usual.
+spring:
+  datasource:
+    url: ${MYSQL_TEST_URL:jdbc:mysql://127.0.0.1:3307/fraudtrace_test}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+  flyway:
+    clean-disabled: false
+server:
+  port: 8081
+fraudtrace:
+  cors:
+    allowed-origin: http://localhost:5174      # the e2e Vite server
+  reports:
+    dir: target/e2e-reports

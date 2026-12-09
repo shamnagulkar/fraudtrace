@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { AccountSummary, RiskItem, RiskResponse, TraceRun, TransactionRecord } from '../../api/types'
 import { LIMITATIONS, RISK_BANDS } from '../../config'
-import { dataTime, EXIT_LABEL, METHOD_LABEL, PATTERN_LABEL, usd } from '../../lib/format'
+import { dataTime, EXIT_LABEL, METHOD_LABEL, PATTERN_LABEL, plural, usd } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 import type { GraphSelection } from '../graph/TraceGraph'
 import type { GEdge, GraphModel } from '../graph/graphModel'
@@ -274,7 +274,7 @@ function PatternsTab(p: EvidencePanelProps) {
                 className={`w-full rounded-md border px-2.5 py-2 text-left ${on ? 'border-accent-600 bg-accent-50' : 'border-slate-200 hover:bg-slate-50'}`}>
                 <div className="flex justify-between text-xs font-semibold text-slate-700">
                   <span>{PATTERN_LABEL(pat.type)}</span>
-                  <span className="font-normal text-slate-400">{pat.accounts.length} accounts · {pat.tx_ids.length} transfers</span>
+                  <span className="font-normal text-slate-400">{plural(pat.accounts.length, 'account')} · {plural(pat.tx_ids.length, 'transfer')}</span>
                 </div>
                 <div className="mt-0.5 text-slate-600">{pat.explanation}</div>
               </button>

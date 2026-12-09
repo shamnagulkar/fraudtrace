@@ -12,6 +12,9 @@ export function shortUsd(v: number): string {
 }
 
 /** Dataset times are UTC without a zone (02 §6): show them as written, e.g. 2022-09-03 10:15. */
+/** "1 account", "3 accounts". */
+export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
+
 export const dataTime = (iso: string | null | undefined) => (iso ? iso.replace('T', ' ').slice(0, 16) : '—')
 
 /** App times (created at, ...) are real instants: show them in the user's local time. */

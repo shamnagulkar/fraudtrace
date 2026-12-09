@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { cloneElement, useId, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import { riskBand, RISK_COLOURS } from '../lib/format'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -91,13 +91,20 @@ export function StatusPill({ value }: { value: string }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${tone[value] ?? 'bg-slate-100'}`}>{value.replace('_', ' ').toLowerCase()}</span>
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/**
+ * A labelled form control. The label points at the control by id (htmlFor) instead of wrapping it,
+ * so the control's accessible name is just the label: a wrapped <select> would otherwise be named
+ * after all its options too. The hint is linked with aria-describedby.
+ */
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactElement<{ id?: string; 'aria-describedby'?: string }> }) {
+  const id = useId()
+  const hintId = `${id}-hint`
   return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
-      {children}
-      {hint && <span className="mt-0.5 block text-[11px] text-slate-400">{hint}</span>}
-    </label>
+    <div className="block">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+      {cloneElement(children, { id, 'aria-describedby': hint ? hintId : undefined })}
+      {hint && <span id={hintId} className="mt-0.5 block text-[11px] text-slate-400">{hint}</span>}
+    </div>
   )
 }
 

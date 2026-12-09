@@ -105,7 +105,10 @@ Run `make help` for the full list.
 | `make db-setup` | create the MySQL databases `fraudtrace`, `fraudtrace_test` and the app user (asks for the root password if root has one) | M6 |
 | `make run-backend` | Spring Boot API on 127.0.0.1:8080 (needs MySQL; reads `.env`); creates users admin/inv1/inv2 on first start | M0, M6 |
 | `make run-frontend` | the web app on http://localhost:5173 (needs run-analytics + run-backend); sign in as `inv1` / `SEED_INV1_PASSWORD` from `.env` | M0, M7 |
-| `make test-e2e` | Playwright smoke test (login → case → trace → graph → note → decision → report PDF) on the real stack; needs all 3 services (it starts Vite itself if needed) | M7 |
+| `make test-e2e` | Playwright end-to-end test (login → new case → trace → sensitivity → pattern → note → decision → report PDF → admin audit log). It starts its own backend on 8081 with the **test** database and its own Vite on 5174, so the demo data is never touched; only the analytics service must be running | M7, M9 |
+| `make start` | start MySQL, analytics, backend and frontend in order, waiting until each is healthy; prints the URL and where the passwords are; logs in `logs/` | M9 |
+| `make stop` | stop the frontend, backend and analytics (MySQL keeps running) | M9 |
+| `make demo-reset` | after typing `RESET`: delete all cases, trace runs, notes, decisions, message evidence, reports and audit rows from the demo database (users are kept), then `make seed` again. Demo walkthrough: `docs/DEMO_SCRIPT.md` | M9 |
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |

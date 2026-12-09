@@ -62,6 +62,13 @@ describe('trace runs list', () => {
     expect(ids()).toHaveLength(5)
   })
 
+  it('form controls are named by their label only, with the hint as their description', () => {
+    panel(20)
+    expect(screen.getByRole('spinbutton', { name: 'Window (h)' })).toHaveAccessibleDescription('1–720')
+    expect(screen.getByRole('combobox', { name: 'Allocation method' })).toBeInTheDocument()   // not "Allocation method Proportional…"
+    expect(screen.getByRole('spinbutton', { name: 'Min follow (USD)' })).toHaveAccessibleDescription('blank = automatic')
+  })
+
   it('keeps an older run that is on screen visible', () => {
     panel(13)
     expect(ids()).toEqual(['20', '19', '18', '17', '16', '13'])

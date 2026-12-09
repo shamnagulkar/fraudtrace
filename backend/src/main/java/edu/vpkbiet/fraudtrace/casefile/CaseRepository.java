@@ -9,8 +9,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface CaseRepository extends JpaRepository<CaseFile, Long> {
 
-    @Query("SELECT c FROM CaseFile c WHERE (:status IS NULL OR c.status = :status) AND (:origin IS NULL OR c.origin = :origin)")
-    Page<CaseFile> search(@Param("status") CaseStatus status, @Param("origin") CaseOrigin origin, Pageable page);
+    /** Queue filters; a null filter is not applied. Opened between from (inclusive) and to (exclusive). */
+    @Query("SELECT c FROM CaseFile c WHERE (:status IS NULL OR c.status = :status) AND (:origin IS NULL OR c.origin = :origin)"
+            + " AND (:from IS NULL OR c.createdAt >= :from) AND (:to IS NULL OR c.createdAt < :to)")
+    Page<CaseFile> search(@Param("status") CaseStatus status, @Param("origin") CaseOrigin origin,
+                          @Param("from") java.time.Instant from, @Param("to") java.time.Instant to, Pageable page);
 
     Optional<CaseFile> findFirstBySourceTxIdAndOrigin(Long sourceTxId, CaseOrigin origin);
 }

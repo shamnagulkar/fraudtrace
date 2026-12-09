@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { DecisionDto, Outcome, TraceRunSummary } from '../../api/types'
-import { appTime, METHOD_LABEL, OUTCOME_LABEL } from '../../lib/format'
-import { Banner, Button, inputClass } from '../ui'
+import { appTime, METHOD_LABEL, OUTCOME_LABEL, plural } from '../../lib/format'
+import { Banner, Button, Field, inputClass } from '../ui'
 
 const OUTCOMES: Outcome[] = ['ESCALATE', 'NO_FURTHER_ACTION', 'NEEDS_MORE_INFO']
 
@@ -62,17 +62,15 @@ export default function DecisionForm({ runs, currentRunId, history, onSubmit }: 
             ))}
           </div>
         </fieldset>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-600">Rationale (required)</span>
+        <Field label="Rationale (required)">
           <textarea className={`${inputClass} h-16`} maxLength={5000} value={rationale} onChange={(e) => setRationale(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-600">Based on trace run</span>
+        </Field>
+        <Field label="Based on trace run">
           <select className={inputClass} value={runId} onChange={(e) => setPicked(e.target.value)}>
             <option value="">None</option>
-            {runs.map((r) => <option key={r.id} value={r.id}>#{r.id} {METHOD_LABEL[r.method]} · {r.accounts} accounts</option>)}
+            {runs.map((r) => <option key={r.id} value={r.id}>#{r.id} {METHOD_LABEL[r.method]} · {plural(r.accounts, 'account')}</option>)}
           </select>
-        </label>
+        </Field>
         {error && <Banner tone="error">{error}</Banner>}
         {saved && <Banner tone="success">Decision saved.</Banner>}
         <Button variant="primary" type="submit" disabled={busy}>Save decision</Button>
