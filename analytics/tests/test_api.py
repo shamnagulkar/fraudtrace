@@ -93,11 +93,14 @@ def test_every_endpoint_rejects_a_missing_or_wrong_key(client, b12, headers):
         assert config.API_KEY_HEADER in resp.json()["message"]
 
 
-def test_every_endpoint_accepts_the_right_key(client, b12):
-    """The benchmark DB has no risk model, so /risk/explain answers 503 (but not 401)."""
-    for method, path, body in every_endpoint(b12, "A", b12.int_id["t0"]):
-        expected = 503 if path == "/risk/explain" else 200
-        assert call(client, method, path, body).status_code == expected, path
+def test_every_endpoint_accepts_the_right_key(b12, monkeypatch, tmp_path):
+    """The benchmark DB has no risk model and the models folder is empty (as on a fresh clone), so
+    /risk/explain and /message/analyze answer 503 (but not 401), whatever this laptop has trained."""
+    monkeypatch.setattr(config, "MODELS_DIR", tmp_path)
+    with TestClient(create_app(con=b12.con, internal_key=KEY)) as c:
+        for method, path, body in every_endpoint(b12, "A", b12.int_id["t0"]):
+            expected = 503 if path in ("/risk/explain", "/message/analyze") else 200
+            assert call(c, method, path, body).status_code == expected, path
 
 
 @pytest.mark.parametrize("bad", [None, "", "change-me", "short"])
