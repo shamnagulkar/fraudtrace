@@ -39,7 +39,7 @@ define not_yet
 @echo "'make $@' is implemented in milestone $(1) (see docs/07_ROADMAP.md)."; exit 1
 endef
 
-.PHONY: reproduce train-message help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
+.PHONY: reproduce train-message screenshots help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend test-e2e benchmark-keys \
         db-setup data verify-data trace openapi latency train seed demo-reset eval run-analytics run-backend run-frontend \
         start stop run-backend-e2e
@@ -87,6 +87,9 @@ test-frontend: ## npm test (Vitest)
 
 test-e2e: ## Playwright smoke test on the real stack; needs run-analytics + run-backend (M7)
 	$(NPM) run test:e2e
+
+screenshots: ## Report screenshots (1440x900) + sample PDF -> results/screenshots/ on the DEMO stack; needs make start; run make demo-reset afterwards (M12)
+	$(NPM) exec -- playwright test -c playwright.screenshots.config.ts
 
 benchmark-keys: ## Regenerate benchmark/cases/*.json with the reference tracer
 	$(PY) $(ROOT)/benchmark/reference/make_cases.py

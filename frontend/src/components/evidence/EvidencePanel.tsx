@@ -43,7 +43,7 @@ export default function EvidencePanel(props: EvidencePanelProps) {
       <div role="tablist" className="flex border-b border-slate-200 px-2">
         {TABS.map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`-mb-px border-b-2 px-2.5 py-2 text-xs font-medium ${tab === id ? 'border-accent-600 text-accent-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            className={`-mb-px border-b-2 px-1.5 py-2 text-xs font-medium ${tab === id ? 'border-accent-600 text-accent-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             {label}
             {id === 'patterns' && props.run.result.patterns.length > 0 && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px]">{props.run.result.patterns.length}</span>}
           </button>

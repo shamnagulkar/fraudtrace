@@ -160,7 +160,7 @@ export default function CaseWorkspacePage() {
       )}
 
       {/* Three columns */}
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[260px_minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[260px_minmax(0,1fr)_420px]">
         <Card className="self-start"><ParametersPanel running={running} onRun={(p) => trace.mutate(p)} onSensitivity={(p) => sens.mutate(p)}
           runs={c.traceRuns} currentRunId={runId} onOpenRun={openRun} /></Card>
 
