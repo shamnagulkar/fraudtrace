@@ -324,5 +324,17 @@ Team decision: keep window 120 h and hop limit 6 (D8). The sweep (168 h: edge re
   - MESSAGE_ADD is audited without the message text.
 - **Evidence completeness:** the engine never sees messages, so its "Victim-supplied message" check stays NOT_AVAILABLE in the stored trace result; the UI and report fill that one row from the case when a message is attached.
 
+
+## D53 Report material and teammate setup (M12) — DECIDED (9 Dec 2026), closes O-B
+- **O-B closed:** every change from the Stage I report, with its reason, is in `docs/CHANGES_FROM_STAGE1.md` (written to share with the guide). Viva preparation: `docs/VIVA_NOTES.md`; chapter mapping: `docs/REPORT_GUIDE.md`.
+- **Screenshots:** `make screenshots` (Playwright, 1440×900) drives the demo stack through the demo cases of DEMO_SCRIPT.md and writes `results/screenshots/*.png` + `sample_report.pdf`. These are committed: they are small (about 3 MB) generated report figures with no ground-truth labels, unlike `data/`. It changes the demo database, so `make demo-reset` follows it.
+- **UI tweak for the screenshots:** the evidence column is 420 px (was 380 px) with tighter tab padding, so all six tabs fit at 1440 px. Layout only.
+- **Fresh-clone check** (clone + README from scratch, only the 3 Kaggle files copied) found and fixed:
+  - The README ran `make test` right after `make setup`, before `.env` and MySQL existed, so the backend tests failed. README now has one numbered "From scratch to a running demo" sequence.
+  - Creating `.env` by hand was easy to get wrong: new `make env` copies `.env.example` and replaces every `change-me` value with `openssl rand -hex 32`, never prints a secret, refuses to overwrite an existing `.env` and checks it is git-ignored.
+  - `make db-setup` always created `fraudtrace`/`fraudtrace_test` whatever `.env` said; it now reads the database names from `MYSQL_URL`/`MYSQL_TEST_URL`, like the backend (the test database must end in `_test`).
+  - `test_api` expected `/message/analyze` to answer 200 because this laptop had a trained checker; on a fresh clone it is 503. The test now uses an empty models folder, so it is the same everywhere.
+  - After the fixes the clone passed: setup, env, db-setup, data (12/12 facts, 14/14 checks), train, train-message, `make test` (277 + 52 + 70, one live-service test skipped), start, seed (40 cases), login and the full screenshot flow.
+
 ## OPEN
-- **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".
+- ~~O-B~~ closed by D53 (`docs/CHANGES_FROM_STAGE1.md`).

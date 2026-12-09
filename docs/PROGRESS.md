@@ -229,3 +229,15 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 **E6 numbers:** UCI test split (1,035 messages, 131 spam): precision 0.932, recall 0.939, F1 0.935 at 0.5; 0.991 / 0.863 / 0.922 at 0.7; PR-AUC 0.973, ROC-AUC 0.990. Ten hand-written Indian messages (qualitative only): cues on 5/5 scams and 0/5 genuine alerts; the score does not separate them (scams mean 0.68, genuine 0.62; a genuine ICICI debit alert scores 0.75 "likely scam"). Known limitation; Indian scam-SMS dataset is future work.
 
 **Tests** (`make test`, exit code 0; `make test-e2e` passed; `make demo-reset` run, 40 seed cases): analytics 277 passed (new `test_message.py`, 30 tests) · backend 52 (new `MessageEvidenceTest`, 4: TC15 ×2, NOT AVAILABLE, report order) · frontend 70 (new `MessagePanel.test.tsx`).
+
+## M12 Report material + viva prep — done (9 Dec 2026)
+
+**Built** (no new features)
+- `docs/CHANGES_FROM_STAGE1.md`: 16 changes from the Stage I report, each with a one-paragraph reason (for the guide). Closes O-B (D53).
+- `docs/VIVA_NOTES.md`: 8 modules (what, files, how, decisions, limitations, 5 examiner questions each) + 15 general questions.
+- `docs/REPORT_GUIDE.md`: docs and `results/` files → SPPU report chapters, with tables and figures per chapter.
+- `results/screenshots/`: 16 screenshots at 1440×900 from the demo cases + `sample_report.pdf` (FT-2026-0037, reviewed, 7 pages), made by the new `make screenshots`. Evidence column 420 px so all six tabs fit.
+
+**Fresh-clone check** (README from scratch, only the 3 Kaggle files copied; D53): fixed the README order (`make test` needs `.env` + MySQL first), added `make env` (random secrets, never printed), `make db-setup` now reads database names from `.env`, `test_api` no longer depends on a locally trained message model. Afterwards the clone passed every step: setup (7 min), env, db-setup, data, train (9 min), train-message, make test, start, seed, login, screenshot flow.
+
+**Tests** (`make test`, exit code 0; `make test-e2e` passed; `make demo-reset` run, 40 seed cases): analytics 277 · backend 52 · frontend 70.

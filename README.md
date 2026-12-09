@@ -92,7 +92,7 @@ brew services start mysql@8.4   #    (MySQL on port 3307, see above; WSL2: sudo 
 make db-setup              # 3. databases + app user, password taken from .env
 #                            4. copy the 3 Kaggle files into data/raw/ (see "Get the data")
 make data                  # 5. data/processed/fraudtrace.duckdb (about 10 s)
-make train                 # 6. risk model + scores (about 7 min)
+make train                 # 6. risk model + scores (about 9 min)
 make train-message         # 7. message checker (downloads UCI SMS data, seconds)
 make test                  # 8. analytics + backend + frontend tests, all should pass
 make start                 # 9. MySQL, analytics, backend, frontend; open http://localhost:5173
@@ -137,7 +137,7 @@ Run `make help` for the full list.
 | `make data` | build `data/processed/fraudtrace.duckdb` (about 10 s, 548 MB), then run `verify-data` | M1 |
 | `make verify-data` | re-check the database against the known data facts and rules R1–R9 | M1 |
 | `make trace TX=<id>` | trace one transaction and print a summary with patterns (`ARGS="--method FIFO --json out.json --sensitivity"`) | M2, M3 |
-| `make train` | build risk features, train 5 models (incl. B2, D43), score every non-self transaction, write `results/risk_metrics.*` (about 7 min; stop the API first) | M5 |
+| `make train` | build risk features, train 5 models (incl. B2, D43), score every non-self transaction, write `results/risk_metrics.*` (about 7–9 min; stop the API first) | M5 |
 | `make openapi` | write the analytics API contract to `docs/openapi-analytics.json` | M4 |
 | `make latency` | trace latency p50/p95 over 100 sources → `results/m4_trace_latency.json` | M4 |
 | `make run-analytics` | analytics API on 127.0.0.1:8001; needs `ANALYTICS_INTERNAL_KEY` in `.env` (`make env`) | M4 |
