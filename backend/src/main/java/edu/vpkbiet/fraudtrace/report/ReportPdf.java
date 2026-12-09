@@ -103,7 +103,7 @@ public final class ReportPdf {
         header(doc, d);                                  // 1
         reportedTransaction(doc, d, r);                  // 2
         parameters(doc, d, r);                           // 3
-        summary(doc, r, writer);                         // 4
+        summary(doc, d, r, writer);                      // 4
         sensitivity(doc, d);                             // 5
         accounts(doc, r);                                // 6
         transactions(doc, d, r);                         // 7
@@ -183,7 +183,7 @@ public final class ReportPdf {
         bullets(doc, r.get("assumptions"), body);
     }
 
-    private void summary(Document doc, JsonNode r, PdfWriter writer) {
+    private void summary(Document doc, ReportData d, JsonNode r, PdfWriter writer) {
         section(doc, "4. Summary amounts");
         JsonNode s = r.get("summary");
         double src = s.get("source_amount_usd").asDouble();
@@ -210,9 +210,22 @@ public final class ReportPdf {
                 kv("Stopped at size cap", s.get("truncated").asBoolean()
                         ? "yes - some suspected funds were not followed (\"left at size cap\")" : "no")));
         JsonNode ec = r.get("evidence_completeness");
-        doc.add(new Paragraph("Evidence completeness " + ec.get("score").asText() + ":", bold));
+        // The engine never sees messages (TC15): its message check is always NOT AVAILABLE. A message
+        // attached to the case fills in that one row here (D52).
+        boolean caseMessage = !d.messages().isEmpty();
+        int added = 0;
         List<String> checks = new ArrayList<>();
-        ec.get("checks").forEach(c -> checks.add(c.get("name").asText() + ": " + c.get("status").asText().replace('_', ' ')));
+        for (JsonNode c : ec.get("checks")) {
+            String status = c.get("status").asText();
+            if (caseMessage && "Victim-supplied message".equals(c.get("name").asText()) && "NOT_AVAILABLE".equals(status)) {
+                checks.add("Victim-supplied message: YES - " + d.messages().size() + " attached to the case (section 9), not to a transaction");
+                added = 1;
+            } else {
+                checks.add(c.get("name").asText() + ": " + status.replace('_', ' '));
+            }
+        }
+        String[] score = ec.get("score").asText().split("/");
+        doc.add(new Paragraph("Evidence completeness " + (Integer.parseInt(score[0]) + added) + "/" + score[1] + ":", bold));
         bullets(doc, checks, body);
         diagram(doc, r, writer);
     }
@@ -332,10 +345,46 @@ public final class ReportPdf {
                     + "This is not evidence either way.");
             return;
         }
+        doc.add(new Paragraph("Messages the victim received, pasted into the case by an investigator. They are attached "
+                + "to the case, not to any transaction: whether an identifier below matches an account in the trace is "
+                + "the investigator's judgement.", grey));
+        int i = 1;
         for (ReportData.MessageRow m : d.messages()) {
-            doc.add(new Paragraph("Added " + TIME.format(m.addedAt()) + " (victim-supplied): " + safe(m.text()), body));
+            Paragraph head = new Paragraph("Message " + i++ + " - VICTIM_SUPPLIED, added by " + m.addedBy() + ", "
+                    + TIME.format(m.addedAt()), bold);
+            head.setSpacingBefore(6);
+            doc.add(head);
+            doc.add(new Paragraph("\u201c" + safe(m.text()) + "\u201d", body));
+            JsonNode a = m.analysis();
+            if (a == null) {
+                notAvailable(doc, "Analysis NOT AVAILABLE - " + (m.analysisProblem() == null ? "the message checker was not available"
+                        : m.analysisProblem()) + ". The message itself is still evidence.");
+                continue;
+            }
+            // Order chosen with the team (D52): cues, identifiers, then the score last.
+            doc.add(new Paragraph("1. Scam cues", smallBold));
+            List<String> cues = new ArrayList<>();
+            a.get("cues").forEach(c -> cues.add(c.get("description").asText() + ": \u201c" + c.get("evidence").asText() + "\u201d"));
+            bullets(doc, cues.isEmpty() ? List.of("None found") : cues, small);
+            doc.add(new Paragraph("2. Identifiers mentioned in the message (not matched to the trace automatically)", smallBold));
+            List<String> ids = new ArrayList<>();
+            a.get("identifiers").forEach(x -> ids.add(IDENTIFIER.getOrDefault(x.get("type").asText(), x.get("type").asText())
+                    + ": " + x.get("value").asText()));
+            bullets(doc, ids.isEmpty() ? List.of("None found") : ids, small);
+            doc.add(new Paragraph("3. " + a.get("score_title").asText(), smallBold));
+            List<String> terms = new ArrayList<>();
+            a.get("top_terms").forEach(t -> terms.add(t.get("term").asText() + String.format(" (%+.2f)", t.get("weight").asDouble())));
+            bullets(doc, List.of(String.format("%.2f - %s", a.get("score").asDouble(), BAND.get(a.get("score_band").asText())),
+                    "Top contributing words: " + (terms.isEmpty() ? "none" : String.join(", ", terms))), small);
         }
+        doc.add(new Paragraph("Supporting evidence only. The score comes from a model trained on SMS spam, not on scam "
+                + "messages, and is not calibrated for Indian bank messages.", grey));
     }
+
+    private static final Map<String, String> IDENTIFIER = Map.of("URL", "Link", "PHONE", "Phone number",
+            "UPI_ID", "UPI ID", "ACCOUNT_NUMBER", "Account-like number");
+    private static final Map<String, String> BAND = Map.of("LIKELY_SCAM", "likely spam/scam",
+            "UNCLEAR", "unclear", "LIKELY_GENUINE", "likely genuine");
 
     private void notesAndDecision(Document doc, ReportData d) {
         section(doc, "10. Investigator notes and decision");
@@ -373,7 +422,13 @@ public final class ReportPdf {
                 kv("Data", d.dataVersion()),
                 kv("Tracing engine", d.engineVersion()),
                 kv("Risk model", d.modelVersion() == null ? "NOT AVAILABLE (no model deployed when the trace ran)" : d.modelVersion()),
-                kv("Message checker", "NOT AVAILABLE (optional module, not used)")));
+                kv("Message checker", checkerVersions(d))));
+    }
+
+    private static String checkerVersions(ReportData d) {
+        List<String> v = d.messages().stream().filter(m -> m.analysis() != null)
+                .map(m -> m.analysis().get("checker_version").asText()).distinct().toList();
+        return v.isEmpty() ? "NOT AVAILABLE (no analysed message in this case)" : String.join(", ", v);
     }
 
     // ------------------------------------------------------------------ diagram
@@ -592,6 +647,7 @@ public final class ReportPdf {
         }
         String r = s.replace('\u2212', '-').replace("\u2248", "approx.").replace("\u2192", "->").replace("\u2190", "<-")
                 .replace("\u2265", ">=").replace("\u2264", "<=").replace('\u00a0', ' ');
+        r = r.replace("\u20b9", "Rs ");                  // the rupee sign is not in the PDF font
         java.nio.charset.CharsetEncoder cp1252 = java.nio.charset.Charset.forName("windows-1252").newEncoder();
         StringBuilder out = new StringBuilder(r.length());
         r.codePoints().forEach(cp -> {

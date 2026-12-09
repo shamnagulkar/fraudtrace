@@ -18,6 +18,7 @@ import edu.vpkbiet.fraudtrace.casefile.CaseDtos.LastTrace;
 import edu.vpkbiet.fraudtrace.casefile.CaseDtos.NoteDto;
 import edu.vpkbiet.fraudtrace.casefile.CaseDtos.TraceRunSummary;
 import edu.vpkbiet.fraudtrace.common.ApiException;
+import edu.vpkbiet.fraudtrace.message.MessageService;
 import edu.vpkbiet.fraudtrace.decision.Decision;
 import edu.vpkbiet.fraudtrace.decision.DecisionRepository;
 import edu.vpkbiet.fraudtrace.note.NoteRepository;
@@ -38,10 +39,12 @@ public class CaseService {
     private final UserDirectory directory;
     private final AnalyticsClient analytics;
     private final AuditService audit;
+    private final MessageService messages;
 
     public CaseService(CaseRepository cases, TraceRunRepository traceRuns, NoteRepository notes,
                        DecisionRepository decisions, UserDirectory directory, AnalyticsClient analytics,
-                       AuditService audit) {
+                       AuditService audit, MessageService messages) {
+        this.messages = messages;
         this.cases = cases;
         this.traceRuns = traceRuns;
         this.notes = notes;
@@ -105,7 +108,7 @@ public class CaseService {
                 c.getSourceAmountUsd(), c.getSourceRiskScore(), c.getComplaintSummary(),
                 names.get(c.getCreatedBy()), names.get(c.getAssignedTo()), c.getCreatedAt(), c.getUpdatedAt(),
                 history.isEmpty() ? null : history.get(0), history, runs, noteList,
-                List.of());                          // victim-supplied messages: optional O1, not built
+                messages.list(id, names));           // victim-supplied messages (optional O1)
     }
 
     public static DecisionDto decisionDto(Decision d, Map<Long, String> names) {

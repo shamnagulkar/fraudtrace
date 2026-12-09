@@ -128,6 +128,40 @@ class RiskExplainResponse(BaseModel):
     items: list[RiskExplanation]
 
 
+class MessageAnalyzeRequest(BaseModel):
+    """One victim-supplied message, pasted by the investigator (optional O1). No transaction field:
+    the analysis never links a message to a transaction (TC15)."""
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=config.MESSAGE_MAX_CHARS)
+
+
+class MessageCue(BaseModel):
+    code: str                                  # LINK | URGENCY | ACCOUNT_THREAT | CREDENTIAL_REQUEST | PRIZE_OR_REFUND | PAYMENT_REQUEST
+    description: str
+    evidence: str                              # the words that triggered the cue
+
+
+class MessageIdentifier(BaseModel):
+    type: str                                  # URL | PHONE | UPI_ID | ACCOUNT_NUMBER
+    value: str
+
+
+class MessageTerm(BaseModel):
+    term: str
+    weight: float                              # > 0 towards spam, < 0 towards genuine
+
+
+class MessageAnalysis(BaseModel):
+    cues: list[MessageCue]
+    identifiers: list[MessageIdentifier]
+    score: float
+    score_title: str
+    score_band: str                            # LIKELY_SCAM | UNCLEAR | LIKELY_GENUINE (not called 'label': that word means ground truth here)
+    top_terms: list[MessageTerm]
+    checker_version: str
+    note: str
+
+
 class ApiError(BaseModel):
     """The one error shape, shared with the backend (02 §5)."""
     timestamp: str

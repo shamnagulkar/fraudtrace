@@ -204,7 +204,7 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 
 **Built**
 - `analytics/fraudtrace/eval/`: `common.py` (tables with captions, charts, machine info), `chains.py` (E2 ground truth, naive BFS), `e1_benchmark.py` … `e5_performance.py`, `run.py`. `make eval` (about 3 min) and `make reproduce` (data + train + eval). Backend: `eval/ReportTimingBenchmark.java` (only runs under `make eval`).
-- `results/`: 18 markdown + CSV tables, 9 PNG charts, one summary JSON per experiment. `docs/RESULTS.md`: the readable results chapter with a "what this means" paragraph per experiment and a limitations section. D50 + open item O-F in the decision log.
+- `results/`: 18 markdown + CSV tables, 9 PNG charts, one summary JSON per experiment. `docs/RESULTS.md`: the readable results chapter with a "what this means" paragraph per experiment and a limitations section. D50 (+ D51 closing O-F) in the decision log.
 - Two runs of E1–E4 gave byte-identical tables. E4 checks that it reproduces `make train`'s test metrics (it does, all 5 models).
 
 **Headline numbers** (data version fa774011aab4…, default parameters)
@@ -214,6 +214,18 @@ Training time: total 432.4 s (features 10.3 s, XGBoost A 178.2 s, B 234.9 s, log
 - E4: B PR-AUC 0.346, precision@100 0.86/0.77; A 0.366 (ACH = 83 % of laundering); B2 0.133 (time since first seen in the data); logistic regression 0.018; rule 0.008.
 - E5 (Apple M4, 16 GB): trace p95 30 ms, sensitivity p95 65 ms, explain 100 edges 19 ms, report PDF p95 5 ms, DuckDB build 7.4 s / 2.4 GB peak / 548 MB, 100/100 traces reproducible.
 
-**Open:** O-F (sweep evidence for a 168 h window) waits for the team's decision; defaults unchanged.
+**Open:** none. O-F closed by D51: defaults kept at 120 h / hop 6; the sweep is reported as a sensitivity check, and rule changes suggested by E3 are future work.
 
 **Tests** (`make test`, exit code 0; `make test-e2e` passed): analytics 247 passed (new `test_eval.py`, 10 tests: ground truth, BFS hop limit and window, E3 matching) · backend 48 · frontend 61.
+
+## O1 Scam-message checker + E6 — done (9 Dec 2026)
+
+**Built**
+- Analytics `fraudtrace/message/`: `data.py` (UCI SMS Spam Collection download + SHA-256 check, 403 exact duplicates removed, stratified 80/20 split), `cues.py` (6 regex cues, a "do not share your OTP" warning is not a request), `identifiers.py` (URLs, phone numbers, UPI IDs, account-like numbers), `checker.py` (TF-IDF 1–2 grams + logistic regression, top 5 words), `train.py` (`make train-message`). `POST /message/analyze` (cues, identifiers, then the score; 503 if untrained; only `text`).
+- Backend `message/`: `POST/GET /api/cases/{id}/messages`, stored as VICTIM_SUPPLIED on the case (Flyway V2: `score_band`, `analysis_json`; no transaction column), audited MESSAGE_ADD without the text, stored even when the checker is down (analysis NOT AVAILABLE). Report section 9 shows cues, identifiers, then the score; section 12 the checker version. Evidence completeness fills the message row from the case.
+- Frontend: Message tab in the evidence panel (also shown before the first trace); grey NOT AVAILABLE when there is no message.
+- E6 (`make eval E=e6`): `results/e6_*`, RESULTS.md section, D52; 06, 04 §5, 02, 05 amended (TC2/TC3 per D52).
+
+**E6 numbers:** UCI test split (1,035 messages, 131 spam): precision 0.932, recall 0.939, F1 0.935 at 0.5; 0.991 / 0.863 / 0.922 at 0.7; PR-AUC 0.973, ROC-AUC 0.990. Ten hand-written Indian messages (qualitative only): cues on 5/5 scams and 0/5 genuine alerts; the score does not separate them (scams mean 0.68, genuine 0.62; a genuine ICICI debit alert scores 0.75 "likely scam"). Known limitation; Indian scam-SMS dataset is future work.
+
+**Tests** (`make test`, exit code 0; `make test-e2e` passed; `make demo-reset` run, 40 seed cases): analytics 277 passed (new `test_message.py`, 30 tests) · backend 52 (new `MessageEvidenceTest`, 4: TC15 ×2, NOT AVAILABLE, report order) · frontend 70 (new `MessagePanel.test.tsx`).

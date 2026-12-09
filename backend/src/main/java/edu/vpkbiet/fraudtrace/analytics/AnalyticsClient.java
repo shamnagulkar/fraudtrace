@@ -96,6 +96,11 @@ public class AnalyticsClient {
         return validated(post("/risk/explain", Map.of("tx_ids", txIds)), ResponseValidator::riskExplain);
     }
 
+    /** Optional O1: cues, identifiers and a spam-likelihood score for one pasted message. Only the text is sent. */
+    public AnalyticsResponse analyzeMessage(String text) {
+        return validated(post("/message/analyze", Map.of("text", text)), ResponseValidator::messageAnalysis);
+    }
+
     // ------------------------------------------------------------------ plumbing
     private record Reply(HttpStatusCode status, String body) { }
 

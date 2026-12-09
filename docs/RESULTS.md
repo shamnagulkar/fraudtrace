@@ -11,7 +11,7 @@ This is the results chapter in readable form. Every number comes from `make eval
 | Engine | tracing engine 1.0.0; risk model `risk-B-11c2b2d73046` |
 | Default trace parameters | Proportional, window 120 h, hop limit 6, follow threshold max(1 USD, 0.1 % of the reported amount), at most 300 accounts, estimated opening balance |
 | Hardware | MacBook Air, Apple M4 (10 cores), 16 GB RAM, macOS 15.6.1; Python 3.11.18, Java 21.0.13 |
-| Reproduce | `make eval` (about 3 min; needs `make data` and `make train`), or from the raw CSVs `make reproduce`. Two runs of E1–E4 gave byte-identical tables; only the E5 timings vary. |
+| Reproduce | `make eval` (about 3 min; needs `make data`, `make train` and, for E6, `make train-message`), or from the raw CSVs `make reproduce`. Two runs of E1–E4 gave byte-identical tables; only the E5 timings vary. |
 
 **The simulated victim (applies to E2 and E3).** The dataset has no victims: every attempt starts with money already inside the mule network. To evaluate a victim-side tracer, each attempt gets a *simulated victim payment*: an ordinary payment (not labelled, from an account in no attempt) into the attempt's first sender in the 120 h before the attempt starts. Rule `inflow_ge_first` takes the latest such payment at least as large as the first laundering transfer, `inflow_largest` the largest one otherwise, and `fallback_start` uses the attempt's own first transfer when there is none (03 §7, D38, D46). This is a **simulation assumption**: the results say how well FraudTrace follows money that enters an attempt this way, not how real victims' money moves.
 
@@ -87,7 +87,7 @@ By victim-payment rule (Proportional): `inflow_ge_first` 0.612 edge recall (113 
 
 **Why reachable transactions were missed** (Proportional, counts of transactions, first matching reason): after the 120 h window 334 · the sender was never reached by the trace 546 · the sender was reached but the transfer carried no victim money under this method 364 · below the follow threshold 39 · money sent back to the victim 15 · hop limit 11 · size cap 0. (`results/e2_miss_reasons.md`)
 
-**Parameter sweep** (Proportional; 370 attempts per setting):
+**Parameter sweep: a sensitivity check, not a tuning step** (Proportional; 370 attempts per setting):
 
 | Window \ hop limit | 3 | 6 | 10 |
 |---|---|---|---|
@@ -102,7 +102,7 @@ Mean edge recall; in brackets the 90th percentile of accounts per trace. (`resul
 
 Where recall is lost is informative. A quarter of the misses (334 of 1,310) happen after the 120 h window (attempts that last longer). Most of the rest are a direct consequence of following *amounts*: when a mule account already held other money, Proportional allocation sends only part of the victim's money down each transfer, and transfers that carry none of it are not followed. Fan-out, scatter-gather and gather-scatter suffer most because they split the money into many small parts. FIFO is clearly worst (0.32): in these data mule accounts often hold older money, and FIFO assumes that leaves first. About half of the traced edges are labelled laundering, and about half of the attributed amount sits on the attempt's own edges: a trace is not a list of mules, it mixes in legitimate accounts that genuinely received diluted victim money, which is why a person must review it.
 
-The sweep shows a steady but small gain from longer windows: 168 h with hop limit 6 gives 0.575 instead of 0.551 (+0.024) for about one more account at the 90th percentile, and hop limit 10 adds almost nothing at 120 h (+0.009). Hop limits above 6 hardly matter because few traces go that deep. **The defaults were not changed:** the gain is small, it was measured on the same 370 attempts it would be chosen on (in-sample), and the decision is left to the team (open item O-F in the decision log).
+The sweep is a **sensitivity check**: it asks whether the results depend strongly on the window and hop limit that were fixed before the evaluation (D8), not which values score best. They do not: recall rises steadily but slowly with the window (168 h with hop limit 6 gives 0.575 instead of 0.551, +0.024, for about one more account at the 90th percentile), and hop limits above 6 add almost nothing (+0.009 at 120 h) because few traces go that deep. Only very short windows (24 h) clearly hurt. **The defaults stay at 120 h and hop limit 6** (team decision, D51): picking the best cell of this table would fit the defaults to the same 370 attempts they are evaluated on, and the gain would be within what such in-sample fitting can produce.
 
 ---
 
@@ -136,7 +136,9 @@ No FAN_IN appeared in either group. (`results/e3_false_leads.md`, chart `results
 1. *Structural limits of tracing from one victim payment.* For fan-in, stack and gather-scatter the expected pattern is **never** present in what a forward trace from one victim payment can reach (ceiling 0 %). A fan-in collects money from many senders, but only one of them carries this victim's money; the "gather" half of gather-scatter is invisible for the same reason. In HI-Small a STACK attempt turned out to be a set of disjoint parallel chains, so from one entry account there is nothing to split and re-merge. The 04 §3 mapping assumed connected layers; that assumption does not hold in this data. No forward tracer could find these patterns from a single source, so they are not detector failures.
 2. *Recall.* Where the pattern is reachable, FraudTrace finds it in 23–40 % of attempts, because a pattern needs several of its transfers in the trace and E2 shows that, under amount-based allocation, many of them carry no victim money.
 
-Patterns are more than three times as common on attempt traces (68 % with at least one pattern on an attempt account) as on normal traces (22 %), so they do carry signal. The structural patterns (fan-out, cycle, split-merge) are rare on normal money (at most 1.9 %), so when one appears it is worth a look. RAPID_PASS_THROUGH is the noisy one: it fires on 21 % of normal traces, because ordinary accounts also pass most of an incoming payment on within a day. That is why the UI and report call every pattern a *lead, not proof*. A lower pass-through share or a shorter interval could make it more specific; we did not tune it on these data.
+**The most useful E3 signal is this one: 68 % of attempt traces show a pattern on an attempt account, against 22 % of normal traces.** Whatever its type, a pattern is about three times as likely when the money is being laundered, so patterns do carry signal as *leads*. The structural patterns (fan-out, cycle, split-merge) are rare on normal money (at most 1.9 %), so when one appears it is worth a look. RAPID_PASS_THROUGH is the noisy one: it fires on 21 % of normal traces, because ordinary accounts also pass most of an incoming payment on within a day. That is why the UI and report call every pattern a *lead, not proof*.
+
+**Rule changes are future work, not part of this version.** The findings suggest changes: a different expected pattern for STACK, a stricter rapid pass-through rule (a higher share or a shorter interval), detection of fan-in across several victim reports of the same case. None of them was made, because changing the rules now, after seeing these results, would be tuning on the evaluation data, and the numbers above would no longer be an honest test. They are listed under future work below.
 
 ---
 
@@ -196,17 +198,63 @@ Exact values in `results/e5_latency.md` (chart `results/e5_latency.png`). The tr
 
 ---
 
+## E6 Scam-message checker (optional O1)
+
+**Question.** Can a simple, free text model help an investigator judge a message the victim received?
+
+**Method.** TF-IDF word 1–2 grams + logistic regression (04 §5), trained on the **UCI SMS Spam Collection**: 5,574 English SMS, of which 403 exact duplicates were removed before a stratified 80/20 split (seed 2026), giving 4,136 training and 1,035 test messages (131 spam). Settings were fixed before evaluation; the test split was used once. **The data is spam vs ham** (mostly UK marketing and premium-rate texts vs personal chat), **not scam-specific and not Indian bank messages.** `make eval` checks that refitting gives the same model as `make train-message` (it does).
+
+| UCI test split (spam = positive) | Precision | Recall | F1 | PR-AUC | ROC-AUC | False positives | False negatives |
+|---|---|---|---|---|---|---|---|
+| Threshold 0.5 (the model's decision) | 0.932 | 0.939 | 0.935 | 0.973 | 0.990 | 9 of 904 ham | 8 of 131 spam |
+| Threshold 0.7 (LIKELY_SCAM band) | 0.991 | 0.863 | 0.922 | 0.973 | 0.990 | 1 | 18 |
+
+6.5 % of test messages fall in the UNCLEAR band (0.3–0.7). The false positives are short personal texts with "call now", "free" or "txt" (`results/e6_error_examples.md`, chosen by rank). The regex cues fire on 40.5 % of spam and 0.9 % of ham; on UK spam they mainly see prizes, links and urgency (`results/e6_cue_rates.md`). (`results/e6_message_metrics.md`, chart `results/e6_pr_curve.png`)
+
+**Ten hand-written Indian-context messages: a qualitative check, not counted in any metric** (written before E6 was run; nothing was tuned on them):
+
+| | Message | Cues (shown 1st) | Identifiers (shown 2nd) | Score (shown last) | Band |
+|---|---|---|---|---|---|
+| H1 | KYC update, account "blocked today" | link, urgency, account threat | URL | 0.63 | unclear |
+| H2 | UPI collect "cashback", enter UPI PIN | credential request, prize/refund, payment request | – | 0.79 | likely scam |
+| H3 | Fake "customer care" asks for the OTP | credential request | phone | 0.61 | unclear |
+| H4 | Courier redelivery fee within 24 h | link, urgency, payment request | URL | 0.42 | unclear |
+| H5 | KBC lottery, "processing fee" to a UPI ID | prize/refund, payment request | UPI ID, phone | 0.96 | likely scam |
+| G1 | Genuine HDFC OTP alert ("do not share") | none | card number | 0.66 | unclear |
+| G2 | Genuine SBI credit alert | none | a/c number, UPI reference | 0.68 | unclear |
+| G3 | Genuine ICICI debit alert | none | a/c number | 0.75 | **likely scam** |
+| G4 | Genuine credit-card bill reminder | none | – | 0.49 | unclear |
+| G5 | Genuine "never share your PIN" warning | none | – | 0.53 | unclear |
+
+(`results/e6_indian_messages.md` has the full texts.)
+
+**What this means.** On the data it was trained on, the checker is very good (F1 0.94, PR-AUC 0.97). On Indian bank messages **the score does not work** (a known limitation, D52): the five scams average 0.68 and the five genuine alerts 0.62. Three of the five scams (H1, H3, H4) score lower than most of the genuine alerts, and a genuine ICICI debit alert is called "likely scam", because genuine bank alerts share words with UK marketing spam ("your", "call", numbers, amounts). The **cues do work** on this small set: every scam raised at least one cue (two or three for most) and no genuine alert raised any, including the alert that says "do not share this OTP". The identifiers (links, UPI IDs, phone and account-like numbers) give the investigator something concrete to check against the trace by hand. This is why the UI and report show cues first, identifiers second and the score last with its caveat. Ten messages written by the team prove nothing statistically; a real evaluation needs a labelled Indian scam-SMS dataset (future work). The checker is supporting evidence about a message, never about a transaction, and nothing links the two automatically (TC15).
+
+---
+
 ## Limitations
 
 1. **Synthetic data.** All results are on a simulator's output. The laundering patterns, the ACH share and the account "ages" are artefacts of how IBM's simulator works; numbers will be different, and probably worse, on real bank data.
 2. **The victim is simulated.** E2/E3 start from a payment chosen by a rule (D38/D46) because the data has no victims. In 106 of 370 attempts no ordinary inflow existed and the attempt's own first transfer plays the victim. Real APP-fraud victims pay mules directly and may be easier or harder to trace.
 3. **The ground truth is an upper bound, not a definition of correct.** "Reachable" ignores amounts, so it includes transfers that, by any allocation, may carry none of the victim's money. Recall against it understates how well the *money* is followed, and no method can reach 100 %.
 4. **No balances before 1 Sep 2022.** Opening balances are estimated as a lower bound, so in some traces accounts appear to send more than they hold (the UNEXPLAINED_SHORTFALL flag). This affects every method.
-5. **Defaults were chosen before the evaluation** (D8). The sweep was not used to tune them, and any change based on it would be fitted to these same 370 attempts.
+5. **Defaults were chosen before the evaluation** (D8) and kept after it (D51). The sweep is a sensitivity check only; any change based on it would be fitted to these same 370 attempts.
 6. **Pattern mapping.** The 04 §3 typology mapping does not fit how HI-Small encodes STACK (parallel chains), and fan-in / gather-scatter cannot be seen from a single victim payment. E3's typology detection rate therefore understates what the detector does on structures it *can* see.
 7. **Pattern thresholds were not tuned,** and RAPID_PASS_THROUGH is noisy on normal money (21 % of normal traces).
 8. **E5 measures one laptop**, with services running in the background, and excludes the network hop between browser, Spring Boot and FastAPI (a few milliseconds on localhost).
-9. **Optional experiments not run:** E6 (message checker, optional O1, not built) and E7 (usability study, optional O3).
+9. **Message checker (E6)** is trained on UK spam vs personal SMS, not on scam messages, and its score does not transfer to Indian bank messages; only the cues were checked on Indian messages, and only on ten hand-written ones.
+10. **Optional experiment not run:** E7 (usability study, optional O3).
+
+## Future work (not done, to keep the evaluation honest)
+
+These follow from the results, but were deliberately **not** applied to the code, because changing rules after seeing the evaluation would be tuning on the evaluation data. A later version should make them and evaluate on data it was not designed on (for example another AMLworld set such as HI-Medium).
+
+1. **STACK mapping.** In HI-Small a STACK attempt is a set of parallel chains, so SPLIT_MERGE cannot appear from one entry account. A better expected pattern would be "a chain of fixed length with similar amounts" (E3).
+2. **Rapid pass-through noise.** 21 % of normal traces show it. A higher pass-through share, a shorter interval, or a minimum amount could make it more specific (E3).
+3. **Fan-in and gather-scatter** can only be seen when several victims' payments are traced together: a "multi-source case" that traces all reported payments of one scam at once (E3).
+4. **Window.** Longer windows gain a little recall (E2 sensitivity check); a case-level option "extend the window" could let the investigator widen one trace instead of changing the default.
+5. **Risk model features** that do not depend on when an account appears in the simulation (E4).
+6. **An Indian scam-SMS dataset** (labelled KYC, UPI, OTP, courier and lottery scams alongside genuine bank alerts) to train and evaluate the message checker properly; until then only the cues are useful on Indian messages (E6). Cue patterns could then also be measured rather than hand-written.
 
 ## Files
 
@@ -217,5 +265,6 @@ Exact values in `results/e5_latency.md` (chart `results/e5_latency.png`). The tr
 | E3 | `e3_detection_by_typology`, `e3_detection_by_method`, `e3_false_leads`, `e3_negative_traces.csv`, `e3_summary.json` | `e3_detection_by_typology.png`, `e3_false_leads.png` |
 | E4 | `e4_risk_metrics`, `e4_shap_global`, `e4_payment_format_artefact`, `e4_account_age_artefact`, `e4_examples`, `e4_summary.json` | `e4_pr_curves.png`, `e4_shap_global_B.png`, `e4_shap_global_A.png` |
 | E5 | `e5_latency`, `e5_other`, `e5_summary.json` | `e5_latency.png` |
+| E6 | `e6_message_metrics`, `e6_error_examples`, `e6_cue_rates`, `e6_indian_messages`, `e6_summary.json` | `e6_pr_curve.png` |
 
 All tables are in `results/` as `.csv` and `.md`; each markdown table starts with a caption that states the data version, parameters, method and item counts.

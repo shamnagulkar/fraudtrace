@@ -31,8 +31,11 @@ public record ReportData(
     /** Newest first: the first one is the current decision. */
     public record DecisionRow(String outcome, String rationale, Long traceRunId, String decidedBy, Instant decidedAt) { }
 
-    /** Victim-supplied message evidence (optional O1; not built yet, so always empty for now). */
-    public record MessageRow(String text, Double score, String checkerVersion, Instant addedAt) { }
+    /**
+     * Victim-supplied message evidence (optional O1). analysis = the checker's output, or null with
+     * analysisProblem saying why. Attached to the case by a person, never to a transaction.
+     */
+    public record MessageRow(String text, String addedBy, Instant addedAt, JsonNode analysis, String analysisProblem) { }
 
     public boolean reviewed() {
         return !decisions.isEmpty();

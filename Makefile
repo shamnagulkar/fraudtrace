@@ -39,7 +39,7 @@ define not_yet
 @echo "'make $@' is implemented in milestone $(1) (see docs/07_ROADMAP.md)."; exit 1
 endef
 
-.PHONY: reproduce help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
+.PHONY: reproduce train-message help doctor setup setup-analytics setup-backend setup-frontend lock-analytics \
         test test-analytics test-backend test-frontend test-e2e benchmark-keys \
         db-setup data verify-data trace openapi latency train seed demo-reset eval run-analytics run-backend run-frontend \
         start stop run-backend-e2e
@@ -109,18 +109,22 @@ trace: ## Trace one transaction: make trace TX=<tx_id> [ARGS="--method FIFO --js
 train: ## Train the risk model, write tx_features/tx_scores, metrics -> results/ (M5; stop the API first)
 	cd $(ROOT) && $(PY) -m fraudtrace.risk.train
 
+train-message: ## Optional O1: download the UCI SMS Spam Collection if needed, train the message checker
+	cd $(ROOT) && $(PY) -m fraudtrace.message.train
+
 seed: ## Create the 40 simulated demo cases; needs run-analytics + run-backend (M6)
 	cd $(ROOT) && $(PY) -m fraudtrace.seed.make_seed_cases
 
 demo-reset: ## Wipe cases/runs/notes/decisions/reports/audit from the demo DB (users kept), then make seed; asks first (M9)
 	MYSQL_BIN=$(MYSQL_BIN) $(ROOT)/scripts/demo_reset.sh
 
-eval: ## Run evaluation E1-E5 into results/ (M10; needs make data, make train, make seed). Only some: make eval E="e2 e3"
+eval: ## Run evaluation E1-E6 into results/ (M10/O1; needs make data, make train, make train-message). Only some: make eval E="e2 e3"
 	cd $(ROOT) && $(PY) -m fraudtrace.eval.run $(E)
 
-reproduce: ## From the raw CSVs: make data, make train, make eval (about 12 min; stop the analytics API first)
+reproduce: ## From the raw CSVs: make data, make train, make train-message, make eval (about 12 min; stop the analytics API first)
 	$(MAKE) data
 	$(MAKE) train
+	$(MAKE) train-message
 	$(MAKE) eval
 
 openapi: ## Write the analytics API contract to docs/openapi-analytics.json (M4)

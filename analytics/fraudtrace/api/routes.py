@@ -1,5 +1,5 @@
 """The analytics endpoints (02_ARCHITECTURE §4): M4 lookups and tracing, M5 /risk/explain.
-/message/analyze is the optional O1.
+/message/analyze is the optional O1 (scam-message checker).
 
 Every handler is a plain `def`: FastAPI runs it in a worker thread, and each request gets its
 own DuckDB cursor (a cursor is a separate connection to the same read-only database), because
@@ -12,9 +12,11 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from fraudtrace import config
 from fraudtrace.api import queries
-from fraudtrace.api.schemas import (AccountSummary, ApiError, Health, RiskExplainRequest, RiskExplainResponse,
+from fraudtrace.api.schemas import (AccountSummary, ApiError, Health, MessageAnalysis, MessageAnalyzeRequest,
+                                    RiskExplainRequest, RiskExplainResponse,
                                     SearchFilters, SensitivityRequest, TraceRequest, TransactionPage,
                                     TransactionRecord)
+from fraudtrace.message.checker import CheckerNotTrained, MessageChecker
 from fraudtrace.risk import explain as risk
 from fraudtrace.tracing.engine import trace
 from fraudtrace.tracing.models import SensitivityResult, TraceResult
@@ -107,3 +109,24 @@ def explain_risk(body: RiskExplainRequest, request: Request, cur=Depends(cursor)
     Supporting evidence only: it never changes a trace."""
     model = deployed_model(request, cur)
     return RiskExplainResponse(model_version=model.version, note=risk.NOTE, items=risk.explain(cur, model, body.tx_ids))
+
+
+CHECKER_UNAVAILABLE = {503: {"model": ApiError, "description": "message checker not trained (run make train-message)"}}
+
+
+def message_checker(request: Request) -> MessageChecker:
+    """Loaded once from data/models/ (tests may put their own checker in app.state)."""
+    checker = getattr(request.app.state, "message_checker", None)
+    if checker is None:
+        try:
+            checker = request.app.state.message_checker = MessageChecker.load()
+        except CheckerNotTrained as e:
+            raise HTTPException(503, str(e))
+    return checker
+
+
+@router.post("/message/analyze", response_model=MessageAnalysis, responses=CHECKER_UNAVAILABLE, tags=["message"])
+def analyze_message(body: MessageAnalyzeRequest, request: Request) -> MessageAnalysis:
+    """Optional O1: scam cues, identifiers mentioned, then a spam-likelihood score for one victim-supplied
+    message. Uses no database and takes no transaction: nothing links a message to a transaction (TC15)."""
+    return MessageAnalysis(**message_checker(request).analyze(body.text))

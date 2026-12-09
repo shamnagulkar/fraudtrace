@@ -105,3 +105,19 @@ SEED_NEG_TIME_WINDOW_MIN = 24 * 60      # ... and its time within ±24 h of it
 SEED_RANDOM_SEED = 2026
 SEED_BACKEND_URL = "http://127.0.0.1:8080"
 SEED_ANSWER_KEY = RESULTS_DIR / "seed_answer_key.json"
+
+# --- Scam-message checker (04_ALGORITHMS §5, optional O1) -------------------------------
+# UCI SMS Spam Collection: spam vs ham SMS, NOT scam-specific (a stated limitation).
+MESSAGE_DATA_URL = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
+MESSAGE_DATA_DIR = RAW_DIR / "sms"                      # git-ignored, recreated by `make train-message`
+MESSAGE_DATA_FILE = "SMSSpamCollection"
+MESSAGE_DATA_SHA256 = "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d"
+MESSAGE_MODEL_FILE = "message_checker.joblib"           # in MODELS_DIR
+MESSAGE_TEST_SHARE = 0.2                                # stratified 80/20 split
+MESSAGE_SEED = 2026
+MESSAGE_NGRAMS = (1, 2)                                 # TF-IDF word 1-2 grams
+MESSAGE_MIN_DF = 2                                      # ignore n-grams seen in only one training message
+MESSAGE_LIKELY_SCAM = 0.7                               # score >= 0.7 -> LIKELY_SCAM
+MESSAGE_LIKELY_GENUINE = 0.3                            # score <= 0.3 -> LIKELY_GENUINE; between -> UNCLEAR
+MESSAGE_TOP_TERMS = 5
+MESSAGE_MAX_CHARS = 2000                                # one SMS/WhatsApp message, pasted by the investigator

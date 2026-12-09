@@ -301,6 +301,28 @@ Seed (re-made; the 30 positives are still all `inflow_ge_first`): positives whos
 - **E5** report time = a JUnit benchmark (`ReportTimingBenchmark`, skipped in `make test`) that renders the PDFs of the 100 real traces from inputs the Python side collected through the API; the DuckDB build is timed on a scratch copy under `data/eval/` and must give the same data version.
 - **Defaults unchanged.** The sweep shows a small in-sample gain for 168 h (O-F).
 
+## D51 Defaults kept after the E2 sweep — DECIDED (9 Dec 2026), closes O-F
+Team decision: keep window 120 h and hop limit 6 (D8). The sweep (168 h: edge recall 0.575 vs 0.551) is reported in RESULTS.md as a **sensitivity check, not a tuning step**: choosing the best cell would fit the defaults to the same 370 attempts they are evaluated on. Likewise, rule changes suggested by E3 (STACK mapping, rapid pass-through noise) go to "future work" in RESULTS.md and are not applied to the code, because that would be tuning on evaluation data.
+
+## D52 Scam-message checker (optional O1) — DECIDED (9 Dec 2026)
+- **Finding before building the UI:** the 04 §5 model (TF-IDF 1–2 grams + logistic regression on the UCI SMS Spam Collection) does well on its own test split (PR-AUC 0.973) but does not separate Indian bank messages: a KYC-threat scam with a link scored 0.63, a genuine HDFC OTP alert 0.66 and an SBI credit alert 0.68. The regex cues did separate them. Tuning the model on those messages would be tuning on the check set, so it was not done.
+- **Team decision:**
+  - TC2/TC3 are amended (06 §1.2): TC2 = the scam raises its cues (and its band is not LIKELY_GENUINE); TC3 = genuine alerts raise no cue. The score is not required to separate them; E6 reports this with numbers as a known limitation.
+  - Display order in the UI Message tab and report section 9: (1) scam cues, (2) identifiers, (3) the score last, titled "Spam-likelihood (model trained on UCI SMS spam data; not calibrated for Indian bank messages)". Score and cues stay separate, as designed.
+  - **Identifier extraction** (new): URLs, phone numbers, UPI IDs and account-number-like strings, listed as "Identifiers mentioned in the message" in the API, UI and report. They are never matched against traces automatically; that is a human step (TC15).
+  - An Indian scam-SMS dataset goes under future work.
+- **Implementation choices:**
+  - Exact duplicate texts (403) are removed before the stratified 80/20 split (seed 2026), so the same SMS is never in both training and test.
+  - Fixed settings, chosen before any result: min_df 2, balanced class weights.
+  - Bands: LIKELY_SCAM ≥ 0.7, LIKELY_GENUINE ≤ 0.3, otherwise UNCLEAR.
+  - Field names: the band is `score_band` (04 §5 said `label`), the cue text is `description` and the caption is `score_title`, because "label" means ground truth here and the leak tests (rule 5) forbid it in any response, class or column.
+  - `make train-message` downloads the zip from the UCI archive (SHA-256 checked) into `data/raw/sms/` and writes `data/models/message_checker.joblib`. The checker version is a hash of that file.
+  - `/message/analyze` returns 503 if the model is missing. It takes only `text` (unknown fields → 422) and uses no database.
+- **Backend:**
+  - Flyway V2 adds `score_band` and `analysis_json` to `message_evidence`; there is no transaction column.
+  - The message is stored even when the checker is unavailable (its analysis is then NOT AVAILABLE), because it is the victim's evidence, not the checker's. The response validator refuses an analysis that mentions a transaction.
+  - MESSAGE_ADD is audited without the message text.
+- **Evidence completeness:** the engine never sees messages, so its "Victim-supplied message" check stays NOT_AVAILABLE in the stored trace result; the UI and report fill that one row from the case when a message is attached.
+
 ## OPEN
-- **O-F** E2 sweep: window 168 h (hop 6) gives mean edge recall 0.575 vs 0.551 at the default 120 h, with the 90th-percentile trace size going from 8 to 9 accounts; hop 10 adds +0.009 at 120 h. Keep 120 h / 6 (D8), or change? Measured on the same 370 attempts (in-sample). Waiting for the team's decision; nothing changed.
 - **O-B** Tell the guide/examiners about the changes from Stage I: AMLSim → AMLworld (D6), poison → suspected-first (D9), DistilBERT → baseline first (D15), message module optional (D3), DuckDB added (D7), **alert queue → case queue**: Stage I's `/api/alerts` and alert-centred dashboard became `/api/cases` and a case queue, and the FastAPI endpoints were renamed (Stage I Table 9.3 → 02_ARCHITECTURE §4), plus the algorithm refinements D28 (unresolved money credited to the receiver) and D30 (features use strictly earlier minutes). Suggested framing: "design refinements after data validation, documented in a decision log".

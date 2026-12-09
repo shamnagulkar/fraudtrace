@@ -1,6 +1,6 @@
 import { api, downloadFile } from './client'
 import type {
-  AccountSummary, AuditEntry, CaseDetail, CaseSummary, DecisionDto, LoginResponse, Method, NoteDto, Outcome, Page,
+  AccountSummary, AuditEntry, CaseDetail, CaseSummary, DecisionDto, LoginResponse, MessageDto, Method, NoteDto, Outcome, Page,
   ReportDto, RiskResponse, SensitivityResponse, TraceRun, TransactionRecord, User,
 } from './types'
 
@@ -49,6 +49,7 @@ export const endpoints = {
   reports: (page = 0, size = 20) => api<Page<ReportDto>>('GET', `/reports${qs({ page, size })}`),
   downloadReport: (r: ReportDto) => downloadFile(`/reports/${r.id}/download`, `${r.caseRef}_report_${r.id}.pdf`),
   addNote: (caseId: number, body: string) => api<NoteDto>('POST', `/cases/${caseId}/notes`, { body }),
+  addMessage: (caseId: number, text: string) => api<MessageDto>('POST', `/cases/${caseId}/messages`, { text }),
   decide: (caseId: number, outcome: Outcome, rationale: string, traceRunId: number | null) =>
     api<DecisionDto>('POST', `/cases/${caseId}/decision`, { outcome, rationale, traceRunId }),
 

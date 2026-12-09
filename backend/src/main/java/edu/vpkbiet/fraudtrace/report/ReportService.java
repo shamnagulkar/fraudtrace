@@ -31,6 +31,7 @@ import edu.vpkbiet.fraudtrace.casefile.CaseService;
 import edu.vpkbiet.fraudtrace.common.ApiException;
 import edu.vpkbiet.fraudtrace.config.FraudtraceProperties;
 import edu.vpkbiet.fraudtrace.decision.DecisionRepository;
+import edu.vpkbiet.fraudtrace.message.MessageService;
 import edu.vpkbiet.fraudtrace.note.NoteRepository;
 import edu.vpkbiet.fraudtrace.trace.Method;
 import edu.vpkbiet.fraudtrace.trace.TraceRun;
@@ -67,12 +68,15 @@ public class ReportService {
     private final AnalyticsClient analytics;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final MessageService messages;
     private final Path dir;
     private final ReportPdf pdf = new ReportPdf();
 
     public ReportService(ReportRepository reports, CaseService cases, TraceService traces, TraceRunRepository runs,
                          NoteRepository notes, DecisionRepository decisions, UserDirectory directory,
-                         AnalyticsClient analytics, AuditService audit, ObjectMapper json, FraudtraceProperties props) {
+                         AnalyticsClient analytics, AuditService audit, ObjectMapper json, FraudtraceProperties props,
+                         MessageService messages) {
+        this.messages = messages;
         this.reports = reports;
         this.cases = cases;
         this.traces = traces;
@@ -188,7 +192,9 @@ public class ReportService {
                 sha256(run.getResultJson().getBytes(StandardCharsets.UTF_8)), result,
                 source, sourceProblem, risk, riskModel, riskProblem,
                 sensitivity(run, result).orElse(null), noteRows, decisionRows,
-                List.of());                                   // victim-supplied messages: optional O1, not built
+                messages.list(c.getId(), names).stream()      // victim-supplied messages (optional O1)
+                        .map(m -> new ReportData.MessageRow(m.text(), m.addedBy(), m.createdAt(), m.analysis(),
+                                m.analysisProblem())).toList());
     }
 
     /**

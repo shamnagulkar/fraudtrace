@@ -49,7 +49,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 - **Patterns** (`test_patterns.py`): 24 h window boundary (inclusive), repeated payments count once, time-respecting cycles only, cycle length ≤ 6 and canonical rotation, SPLIT_MERGE needs disjoint middle accounts and routes of ≥ 2 transfers within the hop limit, the search cap raises `PATTERN_SEARCH_TRUNCATED`, patterns use traced edges only (all cases × 3 methods), deterministic order.
 - **Sensitivity**: B02 account B 10,000 / 5,000 / 15,000 with min FIFO and max SF; B10 an account not reached by a method holds 0; B11 total held differs by method; the 3 runs differ only in method.
 - **Simulated victim payment** (`test_victim_payment.py`, D38 + D46): one source and one rule per attempt; every inflow source is a non-laundering payment from an account in no attempt; the entry account is the sender of the earliest attempt transaction; `inflow_ge_first` is the latest large-enough look-back payment, `inflow_largest` only when none is large enough, `fallback_start` only when the 120 h look-back is empty.
-- **Message** (O1, TC2/TC3): a KYC-threat SMS with a link → high score + cues; a genuine bank OTP/credit alert → low score.
+- **Message** (O1, `test_message.py`; TC2/TC3 amended in D52): TC2 a KYC-threat SMS with a link → the LINK, URGENCY and ACCOUNT_THREAT cues, and (trained model) its band is not LIKELY_GENUINE; TC3 a genuine bank OTP/credit alert → no cue ("do not share your OTP" is a warning, not a request). The score is **not** required to separate them: the UCI-trained model does not (E6). Also: each cue, identifier extraction (URLs, phones, UPI IDs, account-like numbers; amounts, OTPs, dates and e-mail addresses are not identifiers), the endpoint contract and output order (cues, identifiers, score), 503 when untrained, and TC15 (the request takes only `text`; no route joins messages and transactions).
 
 ### 1.3 Backend tests (JUnit + Spring Boot Test + Testcontainers-MySQL or H2 in MySQL mode)
 - TC1: an investigator token on an admin endpoint → 403 + ACCESS_DENIED audited; expired/tampered JWT → 401.
@@ -58,7 +58,7 @@ The answer keys were produced by `benchmark/reference/ref_tracer.py`. If you bel
 - The analytics client is mocked with WireMock for unit tests. One end-to-end smoke test runs against the real service (skipped only when nothing listens on the analytics URL).
 - Backend label-leak test: no ground-truth column in MySQL, no such field in any backend class, none in any response of a full investigator + admin session; the analytics client refuses responses that contain one.
 - Tests use the MySQL database `fraudtrace_test` (D44).
-- TC15: no API exists that links a message to a transaction. Message evidence is attached only to a case, with source = VICTIM_SUPPLIED.
+- TC15: no API exists that links a message to a transaction. Message evidence is attached only to a case, with source = VICTIM_SUPPLIED (`MessageEvidenceTest`: a `txId` field is rejected with 400, the table has no transaction column, no update/delete, an analysis that mentions a transaction is refused, MESSAGE_ADD audited once without the text). A message whose analysis is missing is stored and shows NOT AVAILABLE (never a 0 score); report section 9 shows cues, identifiers, then the score.
 
 ### 1.4 Frontend
 Component tests for the evidence panel and decision form (Vitest + Testing Library). One Playwright end-to-end test (M9, `make test-e2e`): login → new case → open it from the queue → run trace → sensitivity → open a pattern → note → decision → generate report → download the PDF → admin sees every step in the audit log. It runs on its own backend (profile `e2e`, port 8081, database `fraudtrace_test` wiped at start) and its own Vite (5174), so it never changes the demo database (D49).
@@ -88,7 +88,7 @@ On test days 9–10 Sep: PR-AUC, ROC-AUC, recall and precision at the top 0.5% a
 On the team laptop (state its RAM/CPU): trace latency p50/p95 over 100 sources with default parameters; sensitivity (3 methods) latency; `/risk/explain` for 100 edges; report generation time; DuckDB build time and file size.
 
 ### E6 Message checker (optional)
-Precision, recall, F1, PR-AUC on the UCI test split. Confusion examples: genuine bank alerts flagged.
+Precision, recall, F1, PR-AUC on the UCI test split (after removing exact duplicates), at 0.5 and at the LIKELY_SCAM band 0.7; the highest-scored genuine (ham) messages and lowest-scored spam, chosen by rank; how often each cue fires on spam and ham. Plus 10 hand-written Indian-context messages (5 scam: KYC, UPI collect, OTP, courier, lottery; 5 genuine bank alerts) as a **qualitative check only**, not counted in any metric. The data is spam vs ham, not scam-specific (D52).
 
 ### E7 Usability (optional O3)
 5–8 classmates do 3 tasks (find where most funds ended; identify a split-merge; produce a report). Measure task success, time, and SUS score.

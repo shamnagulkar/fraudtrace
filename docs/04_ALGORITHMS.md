@@ -134,6 +134,7 @@ Implementation (D42): `risk/features.py` (one SQL query, also run by the TC5 tes
 - **Model:** TF-IDF (word 1–2 grams) + Logistic Regression, stratified 80/20 split. Report precision, recall, F1, PR-AUC.
 - **Cues** (regex, shown separately from the score): link/short URL; urgency ("immediately", "within 24 hours"); account blocked / KYC update; OTP/PIN/password request; prize/lottery/refund; payment request (UPI/transfer).
 - **Explanation:** the top 5 contributing words (coefficient × tf-idf).
-- **Output:** `{score, label: "LIKELY_SCAM"|"UNCLEAR"|"LIKELY_GENUINE", cues[], top_terms[], checker_version}`.
+- **Identifiers** (D52): every URL, phone number, UPI ID (`name@handle`) and account-number-like string in the message, listed as "Identifiers mentioned in the message". Never matched against traces automatically: that is a human step (TC15).
+- **Output** (D52; in display order): `{cues[{code, description, evidence}], identifiers[{type, value}], score, score_title, score_band: "LIKELY_SCAM"(≥0.7)|"UNCLEAR"|"LIKELY_GENUINE"(≤0.3), top_terms[{term, weight}], checker_version, note}`. The band is called `score_band`, not `label`, because "label" means ground truth in this project and the leak tests forbid it. `score_title` = "Spam-likelihood (model trained on UCI SMS spam data; not calibrated for Indian bank messages)". The UI and report show cues first, identifiers second and the score last.
 - Stored only as **victim-supplied evidence** on a case. Never linked to transactions by the system.
 - O2 (stretch): fine-tune DistilBERT on free Colab, export, and compare with the baseline.

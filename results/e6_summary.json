@@ -1,0 +1,53 @@
+{
+  "checker_version": "msg-4697d30d3888",
+  "data": "UCI SMS Spam Collection (Almeida & G\u00f3mez Hidalgo 2011): SPAM vs HAM, mostly UK marketing and premium-rate texts vs personal chat. NOT scam-specific and NOT Indian bank messages.",
+  "test_messages": 1035,
+  "test_spam": 131,
+  "duplicates_removed": 403,
+  "pr_auc": 0.9727195173518097,
+  "roc_auc": 0.9900358035533339,
+  "at_0_5": {
+    "threshold": 0.5,
+    "precision": 0.9318181818181818,
+    "recall": 0.9389312977099237,
+    "f1": 0.935361216730038,
+    "tp": 123,
+    "fp": 9,
+    "fn": 8,
+    "tn": 895
+  },
+  "at_0_7": {
+    "threshold": 0.7,
+    "precision": 0.9912280701754386,
+    "recall": 0.8625954198473282,
+    "f1": 0.9224489795918367,
+    "tp": 113,
+    "fp": 1,
+    "fn": 18,
+    "tn": 903
+  },
+  "unclear_share": 0.0647342995169082,
+  "reproduces_make_train_message": true,
+  "cue_any_spam": 0.40458015267175573,
+  "cue_any_ham": 0.008849557522123894,
+  "indian": {
+    "scam_scores": [
+      0.6272,
+      0.7866,
+      0.6106,
+      0.4218,
+      0.9615
+    ],
+    "genuine_scores": [
+      0.6645,
+      0.6822,
+      0.7538,
+      0.4938,
+      0.5281
+    ],
+    "scam_with_cue": 5,
+    "genuine_with_cue": 0,
+    "scam_likely_scam": 2,
+    "genuine_likely_genuine": 0
+  }
+}

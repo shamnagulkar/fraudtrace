@@ -100,7 +100,8 @@ CREATE TABLE decisions (
 CREATE TABLE message_evidence (            -- optional O1
   id BIGINT AUTO_INCREMENT PRIMARY KEY, case_id BIGINT NOT NULL REFERENCES cases(id),
   source ENUM('VICTIM_SUPPLIED') NOT NULL, message_text TEXT NOT NULL,
-  score DOUBLE NULL, cues_json JSON NULL, checker_version VARCHAR(64) NULL,
+  score DOUBLE NULL, score_band VARCHAR(20) NULL, cues_json JSON NULL, analysis_json JSON NULL,   -- score_band, analysis_json: V2 (D52)
+  checker_version VARCHAR(64) NULL,                                                        -- no transaction column (TC15)
   added_by BIGINT NOT NULL REFERENCES users(id), created_at DATETIME(3) NOT NULL);
 
 CREATE TABLE reports (
@@ -130,9 +131,9 @@ Seed (Flyway V2 or a `CommandLineRunner` in the dev profile): `admin` (ADMIN) an
 | `POST /trace` | body = TraceParams → TraceResult (§6) |
 | `POST /trace/sensitivity` | TraceParams without method → `{proportional, fifo, suspected_first, ranges}` |
 | `POST /risk/explain` | `{tx_ids:[...]}` (max 500) → per tx: score, base_value, top_reasons[3], shap_values |
-| `POST /message/analyze` | (optional O1) `{text}` → `{score, label, cues[], checker_version}` |
+| `POST /message/analyze` | (optional O1) `{text}` → `{cues[], identifiers[], score, score_title, score_band, top_terms[], checker_version, note}` (04 §5, D52); 503 if `make train-message` has not run |
 
-Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported to `docs/openapi-analytics.json` (`make openapi`; a test keeps it in sync). Every endpoint requires `X-Internal-Key` (401 otherwise); the service refuses to start without a proper key. Errors use the backend's shape `{timestamp, status, error, message, path}`: 401 bad key, 404 unknown transaction/account, 422 invalid parameters (bounds of §7, unknown fields, a self-transfer as trace source). `risk_score` is `null` with `risk_score_status = "NOT_AVAILABLE"` until M5; `model_version` is `null`. `/risk/explain` (M5) and `/message/analyze` (O1) are not implemented yet.
+Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported to `docs/openapi-analytics.json` (`make openapi`; a test keeps it in sync). Every endpoint requires `X-Internal-Key` (401 otherwise); the service refuses to start without a proper key. Errors use the backend's shape `{timestamp, status, error, message, path}`: 401 bad key, 404 unknown transaction/account, 422 invalid parameters (bounds of §7, unknown fields, a self-transfer as trace source). `risk_score` is `null` with `risk_score_status = "NOT_AVAILABLE"` until M5; `model_version` is `null`. `/risk/explain` was added in M5 and `/message/analyze` in O1.
 
 ## 5. Backend public API (Spring Boot, prefix `/api`, JWT required except login)
 | Method & path | Role | Notes |
@@ -151,7 +152,7 @@ Implementation (M4, D41): `analytics/fraudtrace/api/`; the contract is exported 
 | `POST /traces/{traceId}/risk` | any | risk explanations for that run's edges (cached in memory) |
 | `POST /cases/{id}/notes`, `GET /cases/{id}/notes` | any | append-only |
 | `POST /cases/{id}/decision` | any | `{outcome, rationale, traceRunId}` |
-| `POST /cases/{id}/messages` | any | optional O1; calls `/message/analyze` |
+| `POST /cases/{id}/messages` | any | optional O1; body `{text}` only; calls `/message/analyze` and stores the message as VICTIM_SUPPLIED evidence on the case (stored even if the checker is unavailable, analysis then NOT AVAILABLE); audit MESSAGE_ADD. `GET` lists them. No update/delete (D52) |
 | `POST /cases/{id}/reports` | any | `{traceRunId}` → generates PDF; `GET /reports/{id}/download` (re-checks the SHA-256; header `X-Report-SHA256`); `GET /cases/{id}/reports` and `GET /reports?page=&size=` list them (D48) |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/{id}` | ADMIN | |
 | `GET /admin/audit?user=&action=&from=&to=&page=` | ADMIN | |

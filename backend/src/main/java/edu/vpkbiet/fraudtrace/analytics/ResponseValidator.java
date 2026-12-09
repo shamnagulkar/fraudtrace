@@ -27,6 +27,7 @@ public final class ResponseValidator {
             "EXIT_BELOW_THRESHOLD", "EXIT_SIZE_CAP");
     static final Set<String> CHECK_STATUSES = Set.of("YES", "NO", "ESTIMATED", "ASSUMED_ZERO", "NOT_AVAILABLE");
     static final Set<String> RISK_STATUSES = Set.of("SCORED", "NOT_SCORED_SELF_TRANSFER", "NOT_FOUND", "NOT_AVAILABLE");
+    static final Set<String> MESSAGE_BANDS = Set.of("LIKELY_SCAM", "UNCLEAR", "LIKELY_GENUINE");
     static final Map<String, String> SENSITIVITY_KEYS = Map.of(
             "proportional", "PROPORTIONAL", "fifo", "FIFO", "suspected_first", "SUSPECTED_FIRST");
 
@@ -254,6 +255,21 @@ public final class ResponseValidator {
                 }
             }
         }
+    }
+
+    /** Optional O1: /message/analyze. It must not mention a transaction (TC15). */
+    public static void messageAnalysis(JsonNode n) {
+        object(n, "message");
+        double s = number(n, "score", "message");
+        check(s >= 0 && s <= 1, "message.score must be between 0 and 1");
+        text(n, "score_title", "message");
+        oneOf(n, "score_band", MESSAGE_BANDS, "message");
+        text(n, "checker_version", "message");
+        for (String f : new String[] {"cues", "identifiers", "top_terms"}) {
+            array(n, f, "message");
+        }
+        check(n.findValue("tx_id") == null && n.findValue("tx_ids") == null,
+                "message analysis must not refer to a transaction");
     }
 
     // ------------------------------------------------------------------ helpers

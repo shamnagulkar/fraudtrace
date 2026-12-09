@@ -17,6 +17,18 @@ export interface CaseSummary {
   decision: Outcome | null
 }
 export interface DecisionDto { id: number; outcome: Outcome; rationale: string; traceRunId: number | null; decidedBy: string; decidedAt: string }
+/** The message checker's output (optional O1). Shown in this order: cues, identifiers, then the score. */
+export interface MessageAnalysis {
+  cues: { code: string; description: string; evidence: string }[]
+  identifiers: { type: 'URL' | 'PHONE' | 'UPI_ID' | 'ACCOUNT_NUMBER'; value: string }[]
+  score: number; score_title: string; score_band: 'LIKELY_SCAM' | 'UNCLEAR' | 'LIKELY_GENUINE'
+  top_terms: { term: string; weight: number }[]; checker_version: string; note: string
+}
+/** A victim-supplied message attached to the case by an investigator; never linked to a transaction (TC15). */
+export interface MessageDto {
+  id: number; source: 'VICTIM_SUPPLIED'; text: string; addedBy: string; createdAt: string
+  analysisStatus: 'ANALYZED' | 'NOT_AVAILABLE'; analysis: MessageAnalysis | null; analysisProblem: string | null
+}
 export interface NoteDto { id: number; author: string; body: string; createdAt: string }
 export interface TraceRunSummary {
   id: number; method: Method; totalAttributedHeldUsd: number; accounts: number; edges: number; truncated: boolean
@@ -26,7 +38,7 @@ export interface CaseDetail {
   id: number; caseRef: string; status: CaseStatus; origin: CaseOrigin; sourceTxId: number; sourceAmountUsd: number
   sourceRiskScore: number | null; complaintSummary: string | null; createdBy: string; assignedTo: string | null
   createdAt: string; updatedAt: string; latestDecision: DecisionDto | null; decisions: DecisionDto[]
-  traceRuns: TraceRunSummary[]; notes: NoteDto[]; messageEvidence: unknown[]
+  traceRuns: TraceRunSummary[]; notes: NoteDto[]; messageEvidence: MessageDto[]
 }
 
 /** A transaction record as the analytics service returns it (FR7: everything except the label). */

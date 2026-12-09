@@ -340,6 +340,139 @@
         "title": "Health",
         "type": "object"
       },
+      "MessageAnalysis": {
+        "properties": {
+          "checker_version": {
+            "title": "Checker Version",
+            "type": "string"
+          },
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/MessageCue"
+            },
+            "title": "Cues",
+            "type": "array"
+          },
+          "identifiers": {
+            "items": {
+              "$ref": "#/components/schemas/MessageIdentifier"
+            },
+            "title": "Identifiers",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "score_band": {
+            "title": "Score Band",
+            "type": "string"
+          },
+          "score_title": {
+            "title": "Score Title",
+            "type": "string"
+          },
+          "top_terms": {
+            "items": {
+              "$ref": "#/components/schemas/MessageTerm"
+            },
+            "title": "Top Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cues",
+          "identifiers",
+          "score",
+          "score_title",
+          "score_band",
+          "top_terms",
+          "checker_version",
+          "note"
+        ],
+        "title": "MessageAnalysis",
+        "type": "object"
+      },
+      "MessageAnalyzeRequest": {
+        "additionalProperties": false,
+        "description": "One victim-supplied message, pasted by the investigator (optional O1). No transaction field:\nthe analysis never links a message to a transaction (TC15).",
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MessageAnalyzeRequest",
+        "type": "object"
+      },
+      "MessageCue": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "evidence"
+        ],
+        "title": "MessageCue",
+        "type": "object"
+      },
+      "MessageIdentifier": {
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "MessageIdentifier",
+        "type": "object"
+      },
+      "MessageTerm": {
+        "properties": {
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "term",
+          "weight"
+        ],
+        "title": "MessageTerm",
+        "type": "object"
+      },
       "Method": {
         "enum": [
           "PROPORTIONAL",
@@ -1446,6 +1579,73 @@
         "summary": "Health",
         "tags": [
           "service"
+        ]
+      }
+    },
+    "/message/analyze": {
+      "post": {
+        "description": "Optional O1: scam cues, identifiers mentioned, then a spam-likelihood score for one victim-supplied\nmessage. Uses no database and takes no transaction: nothing links a message to a transaction (TC15).",
+        "operationId": "analyze_message_message_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "missing or wrong X-Internal-Key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "invalid parameters"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "message checker not trained (run make train-message)"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Analyze Message",
+        "tags": [
+          "message"
         ]
       }
     },

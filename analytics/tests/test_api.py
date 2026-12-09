@@ -41,7 +41,8 @@ def every_endpoint(b: BenchmarkCase, account_key: str, source_tx: int) -> list:
             ("GET", f"/accounts/{account_key}/summary", None),
             ("POST", "/trace", {"source_tx_id": source_tx}),
             ("POST", "/trace/sensitivity", {"source_tx_id": source_tx}),
-            ("POST", "/risk/explain", {"tx_ids": [source_tx]})]
+            ("POST", "/risk/explain", {"tx_ids": [source_tx]}),
+            ("POST", "/message/analyze", {"text": "Your account will be blocked, update KYC at http://x.in/a"})]
 
 
 def call(client, method, path, body=None, headers=AUTH):
@@ -78,7 +79,7 @@ def test_the_test_list_covers_every_route(client):
     routes = {(method.upper(), path) for path, ops in paths.items() for method in ops}
     tested = {("GET", "/health"), ("GET", "/transactions/search"), ("GET", "/transactions/{tx_id}"),
               ("GET", "/accounts/{account_key}/summary"), ("POST", "/trace"), ("POST", "/trace/sensitivity"),
-              ("POST", "/risk/explain")}
+              ("POST", "/risk/explain"), ("POST", "/message/analyze")}
     assert routes == tested
 
 

@@ -1,14 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { AccountSummary, RiskItem, RiskResponse, TraceRun, TransactionRecord } from '../../api/types'
+import type { AccountSummary, MessageDto, RiskItem, RiskResponse, TraceRun, TransactionRecord } from '../../api/types'
 import { LIMITATIONS, RISK_BANDS } from '../../config'
 import { dataTime, EXIT_LABEL, METHOD_LABEL, PATTERN_LABEL, plural, usd } from '../../lib/format'
+import { withCaseMessages } from '../../lib/evidence'
 import { useAsync } from '../../lib/useAsync'
 import type { GraphSelection } from '../graph/TraceGraph'
 import type { GEdge, GraphModel } from '../graph/graphModel'
 import { Banner, Empty, KeyValue, RiskBadge, Spinner } from '../ui'
+import MessagePanel from '../workspace/MessagePanel'
 
-export type TabId = 'summary' | 'selected' | 'patterns' | 'risk' | 'assumptions'
-const TABS: [TabId, string][] = [['summary', 'Summary'], ['selected', 'Selected item'], ['patterns', 'Patterns'], ['risk', 'Risk'], ['assumptions', 'Assumptions']]
+export type TabId = 'summary' | 'selected' | 'patterns' | 'risk' | 'message' | 'assumptions'
+const TABS: [TabId, string][] = [['summary', 'Summary'], ['selected', 'Selected item'], ['patterns', 'Patterns'], ['risk', 'Risk'], ['message', 'Message'], ['assumptions', 'Assumptions']]
 
 export interface EvidencePanelProps {
   run: TraceRun
@@ -20,6 +22,9 @@ export interface EvidencePanelProps {
   onHighlightPattern: (i: number | null) => void
   loadTransaction: (txId: number) => Promise<TransactionRecord>
   loadAccount: (key: string) => Promise<AccountSummary>
+  /** Optional O1: the case's victim-supplied messages and how to add one. */
+  messages?: MessageDto[]
+  onAddMessage?: (text: string) => Promise<void>
 }
 
 /** The right-hand evidence panel of the case workspace (05_UI S4). */
@@ -45,10 +50,11 @@ export default function EvidencePanel(props: EvidencePanelProps) {
         ))}
       </div>
       <div role="tabpanel" className="flex-1 overflow-y-auto p-3">
-        {tab === 'summary' && <SummaryTab run={props.run} />}
+        {tab === 'summary' && <SummaryTab run={props.run} messageCount={props.messages?.length ?? 0} />}
         {tab === 'selected' && <SelectedTab {...props} riskById={riskById} />}
         {tab === 'patterns' && <PatternsTab {...props} />}
         {tab === 'risk' && <RiskTab {...props} riskById={riskById} />}
+        {tab === 'message' && <MessagePanel messages={props.messages ?? []} onAdd={props.onAddMessage ?? (async () => { throw new Error('Messages cannot be added here') })} />}
         {tab === 'assumptions' && <AssumptionsTab run={props.run} />}
       </div>
     </div>
@@ -63,10 +69,10 @@ const CHECK_TONE: Record<string, string> = {
   YES: 'text-emerald-700', NO: 'text-amber-700', ESTIMATED: 'text-sky-700', ASSUMED_ZERO: 'text-sky-700', NOT_AVAILABLE: 'text-slate-400',
 }
 
-function SummaryTab({ run }: { run: TraceRun }) {
+function SummaryTab({ run, messageCount }: { run: TraceRun; messageCount: number }) {
   const s = run.result.summary
   const pct = (v: number) => (s.source_amount_usd > 0 ? ` (${((100 * v) / s.source_amount_usd).toFixed(1)}%)` : '')
-  const ec = run.result.evidence_completeness
+  const ec = withCaseMessages(run.result.evidence_completeness, messageCount)
   return (
     <>
       <Section title="Suspected funds">
@@ -94,7 +100,7 @@ function SummaryTab({ run }: { run: TraceRun }) {
           {ec.checks.map((c) => (
             <li key={c.name} className="flex justify-between gap-2">
               <span className="text-slate-600">{c.name}</span>
-              <span className={`text-xs font-medium ${CHECK_TONE[c.status] ?? ''}`}>{c.status.replace('_', ' ')}</span>
+              <span title={c.detail ?? undefined} className={`text-xs font-medium ${CHECK_TONE[c.status] ?? ''}`}>{c.status.replace('_', ' ')}</span>
             </li>
           ))}
         </ul>

@@ -12,6 +12,7 @@ import { buildGraph, nodeId, patternElements } from '../components/graph/graphMo
 import { Banner, Button, Card, SourceRisk, Spinner, StatusPill } from '../components/ui'
 import MoneyNow from '../components/workspace/MoneyNow'
 import DecisionForm from '../components/workspace/DecisionForm'
+import MessagePanel from '../components/workspace/MessagePanel'
 import NotesPanel from '../components/workspace/NotesPanel'
 import ParametersPanel from '../components/workspace/ParametersPanel'
 import SensitivityTable from '../components/workspace/SensitivityTable'
@@ -76,6 +77,10 @@ export default function CaseWorkspacePage() {
     : selection?.id ?? null
 
   const patchCase = (f: (d: CaseDetail) => CaseDetail) => qc.setQueryData<CaseDetail>(['case', caseId], (d) => (d ? f(d) : d))
+  const addMessage = async (text: string) => {
+    const m = await endpoints.addMessage(caseId, text)
+    patchCase((d) => ({ ...d, messageEvidence: [...d.messageEvidence, m] }))
+  }
   const openRun = (id: number) => setSearch({ run: String(id) })
   const addRuns = (runs: TraceRun[]) => {
     runs.forEach((r) => qc.setQueryData(['run', r.id], r))
@@ -189,8 +194,15 @@ export default function CaseWorkspacePage() {
           {run && model ? (
             <EvidencePanel run={run} model={model} risk={{ data: riskQ.data, error: riskQ.error?.message ?? null, loading: riskQ.isLoading }}
               selection={selection} onSelect={setSelection} highlightedPattern={pattern} onHighlightPattern={setPattern}
-              loadTransaction={endpoints.transaction} loadAccount={endpoints.account} />
-          ) : <div className="p-4 text-slate-400">Evidence appears here after a trace.</div>}
+              loadTransaction={endpoints.transaction} loadAccount={endpoints.account}
+              messages={c.messageEvidence} onAddMessage={addMessage} />
+          ) : (
+            <div className="space-y-3 overflow-y-auto p-4">
+              <p className="text-slate-400">Evidence appears here after a trace.</p>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Victim-supplied message</h3>
+              <MessagePanel messages={c.messageEvidence} onAdd={addMessage} />
+            </div>
+          )}
         </section>
       </div>
 

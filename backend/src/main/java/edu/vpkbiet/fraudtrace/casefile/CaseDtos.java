@@ -33,5 +33,13 @@ public final class CaseDtos {
                              Instant createdAt, Instant updatedAt,
                              DecisionDto latestDecision, List<DecisionDto> decisions,
                              List<TraceRunSummary> traceRuns, List<NoteDto> notes,
-                             List<JsonNode> messageEvidence) { }
+                             List<MessageDto> messageEvidence) { }
+
+    /**
+     * A victim-supplied message (optional O1). status ANALYZED: analysis = the checker's output
+     * (cues, identifiers, score, score_title, label, top_terms, checker_version, note).
+     * NOT_AVAILABLE: analysis is null and analysisProblem says why. Never linked to a transaction.
+     */
+    public record MessageDto(Long id, String source, String text, String addedBy, Instant createdAt,
+                             String analysisStatus, JsonNode analysis, String analysisProblem) { }
 }
