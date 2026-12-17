@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/a83a74ec-7c3e-4405-b8b6-334707fdea51
+
 # FraudTrace
 
 A bank-side investigation tool for Authorised Push Payment (APP) fraud. Starting from a reported transaction, it traces where the money went across mule accounts, detects mule-network patterns, estimates attributable amounts under stated assumptions, and produces an evidence-linked report. **A human investigator makes every final decision.**
